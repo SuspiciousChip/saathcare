@@ -1,0 +1,88 @@
+{
+  "tables": [
+    {
+      "table_name": "SaathCareData",
+      "table_class": "STANDARD",
+      "global_tables": false,
+      "key_schema": {
+        "partition_key": "workspace_id",
+        "sort_key": "record_key"
+      },
+      "attribute_definitions": [
+        { "attribute_name": "workspace_id", "attribute_type": "S" },
+        { "attribute_name": "record_key", "attribute_type": "S" }
+      ],
+      "entities": [
+        {
+          "entity_name": "CheckIn",
+          "estimated_item_size_bytes": 1400,
+          "estimated_item_count": 1000,
+          "attributes": [
+            { "name": "workspace_id", "type": "S" },
+            { "name": "record_key", "type": "S" },
+            { "name": "message", "type": "S" }
+          ]
+        },
+        {
+          "entity_name": "CareTask",
+          "estimated_item_size_bytes": 1100,
+          "estimated_item_count": 3000,
+          "attributes": [
+            { "name": "workspace_id", "type": "S" },
+            { "name": "record_key", "type": "S" },
+            { "name": "status", "type": "S" }
+          ]
+        }
+      ],
+      "gsis": []
+    }
+  ],
+  "access_patterns": [
+    {
+      "pattern_id": "Q1",
+      "description": "Load recent workspace check-ins",
+      "operation": "Query",
+      "table": "SaathCareData",
+      "peak_rps": 5,
+      "avg_rps": 0.02,
+      "estimated_item_size_bytes": 1400,
+      "items_per_request": 50,
+      "consistency": "eventual"
+    },
+    {
+      "pattern_id": "Q2",
+      "description": "Load recent workspace tasks",
+      "operation": "Query",
+      "table": "SaathCareData",
+      "peak_rps": 5,
+      "avg_rps": 0.02,
+      "estimated_item_size_bytes": 1100,
+      "items_per_request": 150,
+      "consistency": "eventual"
+    },
+    {
+      "pattern_id": "W1",
+      "description": "Create a check-in and up to three generated tasks atomically",
+      "operation": "TransactWriteItems",
+      "table": "SaathCareData",
+      "peak_rps": 2,
+      "avg_rps": 0.005,
+      "items_per_request": 4,
+      "item_sizes": [1400, 1100, 1100, 1100],
+      "entities_written": ["CheckIn", "CareTask", "CareTask", "CareTask"],
+      "write_action": "create",
+      "retention_days": 365
+    },
+    {
+      "pattern_id": "W2",
+      "description": "Assign or change task status",
+      "operation": "UpdateItem",
+      "table": "SaathCareData",
+      "peak_rps": 3,
+      "avg_rps": 0.01,
+      "estimated_item_size_bytes": 1100,
+      "items_per_request": 1,
+      "write_action": "update"
+    }
+  ]
+}

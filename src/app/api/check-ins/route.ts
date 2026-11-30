@@ -3,7 +3,7 @@ import { createCheckInRecord, getCheckInRecords } from "@/lib/server-store";
 
 export async function GET(request: Request) {
   void request.url;
-  return NextResponse.json({ checkIns: getCheckInRecords() });
+  return NextResponse.json({ checkIns: await getCheckInRecords() });
 }
 
 export async function POST(req: NextRequest) {
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = createCheckInRecord({ parentName, city, message });
+    const result = await createCheckInRecord({ parentName, city, message });
     return NextResponse.json(
       {
         checkIn: result.checkIn,

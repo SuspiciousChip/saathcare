@@ -3,6 +3,12 @@ import {
   computeDashboard,
   createEmptyCareData,
 } from "./care-engine";
+import {
+  getDynamoCheckIns,
+  getDynamoDashboard,
+  saveDynamoCheckIn,
+  updateDynamoTask,
+} from "./dynamodb-store";
 import { CareTask, CheckIn, DashboardResponse, TaskStatus } from "./types";
 
 interface SaathCareStore {
@@ -21,20 +27,24 @@ function getStore(): SaathCareStore {
   return globalForStore.__saathCareStore;
 }
 
-export function getDashboardData(): DashboardResponse {
+const usesDynamoDb = Boolean(process.env.SAATHCARE_TABLE_NAME);
+
+export async function getDashboardData(): Promise<DashboardResponse> {
+  if (usesDynamoDb) return getDynamoDashboard();
   const store = getStore();
   return computeDashboard(store.checkIns, store.tasks);
 }
 
-export function getCheckInRecords(): CheckIn[] {
+export async function getCheckInRecords(): Promise<CheckIn[]> {
+  if (usesDynamoDb) return getDynamoCheckIns();
   return [...getStore().checkIns];
 }
 
-export function createCheckInRecord(input: {
+export async function createCheckInRecord(input: {
   parentName: string;
   city?: string;
   message: string;
-}): { checkIn: CheckIn; createdTasks: CareTask[] } {
+}): Promise<{ checkIn: CheckIn; createdTasks: CareTask[] }> {
   const store = getStore();
   const now = new Date().toISOString();
   const analysis = analyzeCheckInText(input.message);
@@ -66,16 +76,21 @@ export function createCheckInRecord(input: {
     completedAt: null,
   }));
 
-  store.checkIns = [checkIn, ...store.checkIns];
-  store.tasks = [...createdTasks, ...store.tasks];
+  if (usesDynamoDb) {
+    await saveDynamoCheckIn(checkIn, createdTasks);
+  } else {
+    store.checkIns = [checkIn, ...store.checkIns];
+    store.tasks = [...createdTasks, ...store.tasks];
+  }
 
   return { checkIn, createdTasks };
 }
 
-export function updateTaskRecord(
+export async function updateTaskRecord(
   taskId: string,
   patch: { assignee?: string | null; status?: TaskStatus }
-): CareTask | null {
+): Promise<CareTask | null> {
+  if (usesDynamoDb) return updateDynamoTask(taskId, patch);
   const store = getStore();
   const now = new Date().toISOString();
   let updated: CareTask | null = null;

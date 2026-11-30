@@ -58,7 +58,7 @@ export async function PATCH(
       );
     }
 
-    const updated = updateTaskRecord(id, patch);
+    const updated = await updateTaskRecord(id, patch);
     if (!updated) {
       return NextResponse.json(
         { error: `Task ${id} not found.` },

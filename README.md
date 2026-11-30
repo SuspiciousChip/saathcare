@@ -50,7 +50,7 @@ Expected result:
 - Vitest
 - Lucide icons
 
-The current repository uses an in-memory data adapter for the working local prototype. DynamoDB persistence and public AWS deployment are the next integration step; this README does not claim they are already complete.
+The application uses its in-memory adapter by default for zero-configuration local development. Set `SAATHCARE_TABLE_NAME` to activate the included DynamoDB adapter. Public AWS deployment remains a separate step; this README does not claim a live URL until one is verified.
 
 ## Architecture
 
@@ -88,6 +88,17 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000).
 
 The local store is shared by visitors to the same running server and resets whenever the server restarts. Do not enter real medical or personally identifying information into the prototype.
+
+### Run against DynamoDB
+
+Create a DynamoDB table with a String partition key named `workspace_id` and a String sort key named `record_key`, then provide AWS credentials through the normal SDK credential chain:
+
+```bash
+cp .env.example .env.local
+AWS_PROFILE=your-profile npm run dev
+```
+
+The included example expects table `SaathCare` in `ap-south-1`. Keep `.env.local` and all credentials out of Git. Infrastructure, access-pattern rationale, and the cost model are documented under `infra/` and `docs/aws/`.
 
 ## Verify the project
 

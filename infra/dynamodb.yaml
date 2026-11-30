@@ -1,0 +1,60 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: SaathCare care-workspace persistence — one retained on-demand table for the shared Round 1 demo
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+  com.aws.cloudformation.Context:
+    arch: Next.js API -> DynamoDB; one workspace partition, check-in + task records
+    must:
+      - Preserve workspace_id + record_key key schema used by src/lib/dynamodb-store.ts
+    ref:
+      - at: docs/aws/dynamodb-design.md
+        has: access patterns + item schema + constraints
+        scope: repository
+
+Resources:
+  CareDataTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: stores check-ins + tasks read together by care workspace; one table avoids cross-table dashboard reads; on-demand fits unknown hackathon traffic
+        must:
+          - Retain on stack delete or replacement; records must not disappear with app deploy
+          - Keep PITR enabled
+          - No Streams or TTL until a real consumer or retention policy exists
+        mutable: change-with-constraints
+        mutability:
+          KeySchema: must-never-change
+    Properties:
+      TableName: !Sub "${AWS::StackName}-care-data"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: workspace_id
+          AttributeType: S
+        - AttributeName: record_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: workspace_id
+          KeyType: HASH
+        - AttributeName: record_key
+          KeyType: RANGE
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      Tags:
+        - Key: Project
+          Value: SaathCare
+        - Key: Stage
+          Value: hackathon
+
+Outputs:
+  TableName:
+    Description: Set this value as SAATHCARE_TABLE_NAME in the application runtime.
+    Value: !Ref CareDataTable
+  TableArn:
+    Description: DynamoDB table ARN for least-privilege application IAM permissions.
+    Value: !GetAtt CareDataTable.Arn
