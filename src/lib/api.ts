@@ -7,6 +7,23 @@ import { CareTask, CheckIn, DashboardResponse, TaskStatus } from "./types";
 
 const STORAGE_KEY = "saathcare_demo_state_v1";
 
+function generateId(prefix: string): string {
+  if (typeof crypto !== "undefined") {
+    if (typeof crypto.randomUUID === "function") {
+      return `${prefix}-${crypto.randomUUID()}`;
+    }
+    if (typeof crypto.getRandomValues === "function") {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      return `${prefix}-${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    }
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export interface ApiLogEntry {
   id: string;
   method: "GET" | "POST" | "PATCH";
@@ -149,7 +166,7 @@ export async function submitCheckIn(
       dashboard,
       refreshError,
       log: {
-        id: `log-${crypto.randomUUID()}`,
+        id: generateId("log"),
         method: "POST",
         path: "/api/check-ins",
         status: res.status,
@@ -163,7 +180,7 @@ export async function submitCheckIn(
 
   const state = readLocalState();
   const analysis = analyzeCheckInText(input.message);
-  const checkInId = `chk-${crypto.randomUUID()}`;
+  const checkInId = generateId("chk");
 
   const checkIn: CheckIn = {
     id: checkInId,
@@ -177,7 +194,7 @@ export async function submitCheckIn(
   };
 
   const createdTasks: CareTask[] = analysis.categories.map((cat) => ({
-    id: `tsk-${crypto.randomUUID()}`,
+    id: generateId("tsk"),
     checkInId,
     parentName: checkIn.parentName,
     category: cat.category,
@@ -247,7 +264,7 @@ export async function updateTask(
       dashboard,
       refreshError,
       log: {
-        id: `log-${crypto.randomUUID()}`,
+        id: generateId("log"),
         method: "PATCH",
         path: `/api/tasks/${taskId}`,
         status: res.status,

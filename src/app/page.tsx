@@ -50,6 +50,7 @@ export default function Home() {
     "dashboard" | "whatsapp" | "architecture"
   >("dashboard");
   const requestGenRef = useRef(0);
+  const activeSubmissionIdRef = useRef(0);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -92,6 +93,8 @@ export default function Home() {
     loadAll(engineMode, gen);
     return () => {
       requestGenRef.current += 1;
+      activeSubmissionIdRef.current += 1;
+      setIsSubmitting(false);
     };
   }, [engineMode, loadAll]);
 
@@ -101,6 +104,7 @@ export default function Home() {
     message: string;
   }) => {
     const gen = requestGenRef.current;
+    const submissionId = ++activeSubmissionIdRef.current;
     setIsSubmitting(true);
     setActiveStep(2);
     try {
@@ -136,7 +140,7 @@ export default function Home() {
         }
       }, 600);
     } finally {
-      if (requestGenRef.current === gen) {
+      if (activeSubmissionIdRef.current === submissionId) {
         setIsSubmitting(false);
       }
     }
@@ -191,6 +195,8 @@ export default function Home() {
 
   const handleResetDemo = () => {
     requestGenRef.current += 1;
+    activeSubmissionIdRef.current += 1;
+    setIsSubmitting(false);
     setEngineMode("local");
     const data = resetLocalDemoState();
     setDashboard(data);

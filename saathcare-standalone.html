@@ -409,18 +409,24 @@
       const pct = state.tasks.length ? Math.round((completed / state.tasks.length) * 100) : 0;
 
       const urgentContainer = document.getElementById('urgent-banner-container');
-      urgentContainer.replaceChildren();
-      if (urgent.length) {
-        const banner = document.createElement('div');
-        banner.className = 'urgent-pulse mb-6 rounded-2xl border-2 border-rose-500 bg-rose-600 p-4 text-white shadow-lg';
-        const tag = document.createElement('p');
-        tag.className = 'text-xs font-bold uppercase tracking-wider';
-        tag.textContent = 'Urgent Family Alert';
-        const details = document.createElement('p');
-        details.className = 'mt-1 text-base font-bold';
-        details.textContent = `${urgent[0].parentName} (${urgent[0].city}) reported: ${urgent[0].urgentMatches.join(', ')}`;
-        banner.append(tag, details);
-        urgentContainer.appendChild(banner);
+      const nextUrgentKey = urgent.length
+        ? `${urgent[0].id}:${urgent[0].parentName}:${urgent[0].city}:${urgent[0].urgentMatches.join(',')}`
+        : '';
+      if (urgentContainer.dataset.urgentKey !== nextUrgentKey) {
+        urgentContainer.dataset.urgentKey = nextUrgentKey;
+        urgentContainer.replaceChildren();
+        if (urgent.length) {
+          const banner = document.createElement('div');
+          banner.className = 'urgent-pulse mb-6 rounded-2xl border-2 border-rose-500 bg-rose-600 p-4 text-white shadow-lg';
+          const tag = document.createElement('p');
+          tag.className = 'text-xs font-bold uppercase tracking-wider';
+          tag.textContent = 'Urgent Family Alert';
+          const details = document.createElement('p');
+          details.className = 'mt-1 text-base font-bold';
+          details.textContent = `${urgent[0].parentName} (${urgent[0].city}) reported: ${urgent[0].urgentMatches.join(', ')}`;
+          banner.append(tag, details);
+          urgentContainer.appendChild(banner);
+        }
       }
 
       document.getElementById('pulse-card').innerHTML = `
