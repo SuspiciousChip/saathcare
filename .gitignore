@@ -44,6 +44,8 @@ next-env.d.ts
 # local design review and generated sharing artifacts
 /.impeccable/
 /.taste-skill/
-/output/
+/output/*
+!/output/pdf/
+!/output/pdf/*.pdf
 /scripts/
 /tmp/

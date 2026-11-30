@@ -6,6 +6,8 @@ A relative records a plain-language check-in. SaathCare identifies urgent wordin
 
 **Live application:** [saathcare.vercel.app](https://saathcare.vercel.app)
 
+**Project debrief:** [Download the SaathCare project debrief (PDF)](output/pdf/SaathCare_Project_Debrief.pdf)
+
 ## The problem
 
 Family care often happens inside busy chat threads. The update is visible, but responsibility is not: medicine refills, appointments, and household needs can be acknowledged without anyone owning the follow-up.
