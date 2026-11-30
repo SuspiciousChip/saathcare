@@ -13,6 +13,9 @@ const eslintConfig = defineConfig([
     "build/**",
     ".taste-skill/**",
     ".impeccable/**",
+    ".open-next/**",
+    ".blocks-sandbox/**",
+    "cdk.out/**",
     "next-env.d.ts",
   ]),
 ]);

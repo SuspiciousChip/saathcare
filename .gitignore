@@ -41,6 +41,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# AWS CDK / OpenNext build output
+cdk.out/
+.open-next/
+.blocks-sandbox/
+
 # local design review and generated sharing artifacts
 /.impeccable/
 /.taste-skill/
