@@ -1,0 +1,18 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::827573444790:oidc-provider/oidc.vercel.com/elite-devs"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "oidc.vercel.com/elite-devs:aud": "sts.amazonaws.com",
+          "oidc.vercel.com/elite-devs:sub": "owner:elite-devs:project:saathcare:environment:production"
+        }
+      }
+    }
+  ]
+}

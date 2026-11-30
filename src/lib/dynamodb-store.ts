@@ -5,6 +5,7 @@ import {
   TransactWriteCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
+import { awsCredentialsProvider } from "@vercel/oidc-aws-credentials-provider";
 
 import { computeDashboard } from "./care-engine";
 import {
@@ -17,10 +18,14 @@ import { CareTask, CheckIn, DashboardResponse, TaskStatus } from "./types";
 
 const tableName = process.env.SAATHCARE_TABLE_NAME;
 const workspaceId = process.env.SAATHCARE_WORKSPACE_ID ?? "demo";
+const roleArn = process.env.AWS_ROLE_ARN;
 
 const documentClient = DynamoDBDocumentClient.from(
   new DynamoDBClient({
-    region: process.env.AWS_REGION ?? "ap-south-1",
+    region: process.env.AWS_REGION ?? "ap-southeast-2",
+    credentials: roleArn
+      ? awsCredentialsProvider({ roleArn, audience: "sts.amazonaws.com" })
+      : undefined,
     maxAttempts: 3,
   }),
   { marshallOptions: { removeUndefinedValues: true } }
