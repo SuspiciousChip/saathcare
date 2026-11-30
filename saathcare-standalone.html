@@ -87,7 +87,7 @@
 
     <!-- TAB 1: LIVE DASHBOARD -->
     <section id="tab-dashboard">
-      <div id="urgent-banner-container"></div>
+      <div id="urgent-banner-container" role="alert"></div>
 
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <!-- Left Column -->
@@ -136,17 +136,17 @@
             <form onsubmit="handleCheckInSubmit(event)" class="mt-4 flex flex-col gap-3">
               <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div class="sm:col-span-2">
-                  <label class="mb-1 block text-xs font-semibold text-slate-700">Parent / Family Member Name</label>
+                  <label for="input-name" class="mb-1 block text-xs font-semibold text-slate-700">Parent / Family Member Name</label>
                   <input id="input-name" type="text" value="Kamla Devi" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:bg-white" />
                 </div>
                 <div>
-                  <label class="mb-1 block text-xs font-semibold text-slate-700">City</label>
+                  <label for="input-city" class="mb-1 block text-xs font-semibold text-slate-700">City</label>
                   <input id="input-city" type="text" value="Jaipur" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:bg-white" />
                 </div>
               </div>
               <div>
                 <div class="mb-1 flex justify-between text-xs">
-                  <label class="font-semibold text-slate-700">Daily Check-in Message</label>
+                  <label for="input-message" class="font-semibold text-slate-700">Daily Check-in Message</label>
                   <span id="char-count" class="font-mono text-[10px] text-slate-400">0 / 2,000</span>
                 </div>
                 <textarea id="input-message" rows="4" oninput="updateLivePreview()" placeholder='Try: "My BP tablets will finish in two days. The doctor asked me to return on Friday. I have had chest pain since this morning."' class="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm outline-none focus:border-teal-600 focus:bg-white"></textarea>
@@ -249,8 +249,26 @@
     const FAMILY = ['Aarav', 'Priya', 'Rohan', 'Meera'];
     const URGENT = ['chest pain', 'difficulty breathing', 'severe bleeding', 'unconscious', 'fell down', 'a fall'];
     let state = {};
+    let nextCheckInSeq = 103;
+    let nextTaskSeq = 204;
+    let voiceTimer = null;
+
+    function stopVoiceSim() {
+      if (voiceTimer !== null) {
+        clearInterval(voiceTimer);
+        voiceTimer = null;
+      }
+      const eq = document.getElementById('voice-eq');
+      if (eq) {
+        eq.classList.add('hidden');
+        eq.classList.remove('flex');
+      }
+    }
 
     function seed() {
+      stopVoiceSim();
+      nextCheckInSeq = 103;
+      nextTaskSeq = 204;
       state = {
         checkIns: [
           { id: 'chk-102', parentName: 'Rameshwar Sharma', city: 'Lucknow', message: 'Had lunch on time. Sugar tablets are almost over and need groceries for the week.', urgent: false, urgentMatches: [] },
@@ -282,22 +300,38 @@
       if (!msg.trim()) { box.classList.add('hidden'); return; }
       const res = analyze(msg);
       box.classList.remove('hidden');
-      box.innerHTML = `<p class="font-bold text-teal-900 mb-1">Live Rule Extraction X-Ray</p>` +
-        (res.urgent ? `<span class="mr-1 rounded-full bg-rose-100 px-2 py-0.5 font-bold text-rose-800">Urgent: ${res.urgentMatches.join(', ')}</span>` : '') +
-        res.categories.map(c => `<span class="mr-1 rounded-full bg-teal-100 px-2 py-0.5 font-semibold text-teal-900">+ ${c.category}</span>`).join('');
+      box.replaceChildren();
+      const titleEl = document.createElement('p');
+      titleEl.className = 'font-bold text-teal-900 mb-1';
+      titleEl.textContent = 'Live Rule Extraction X-Ray';
+      box.appendChild(titleEl);
+      if (res.urgent) {
+        const uSpan = document.createElement('span');
+        uSpan.className = 'mr-1 rounded-full bg-rose-100 px-2 py-0.5 font-bold text-rose-800';
+        uSpan.textContent = `Urgent: ${res.urgentMatches.join(', ')}`;
+        box.appendChild(uSpan);
+      }
+      res.categories.forEach(c => {
+        const cSpan = document.createElement('span');
+        cSpan.className = 'mr-1 rounded-full bg-teal-100 px-2 py-0.5 font-semibold text-teal-900';
+        cSpan.textContent = `+ ${c.category}`;
+        box.appendChild(cSpan);
+      });
     }
 
     function handleCheckInSubmit(e) {
       e.preventDefault();
+      stopVoiceSim();
       const parentName = document.getElementById('input-name').value.trim();
       const city = document.getElementById('input-city').value.trim() || 'Home';
       const message = document.getElementById('input-message').value.trim();
       if (!parentName || !message) return alert('Please enter both name and update.');
+      if (message.length > 2000) return alert('Check-in update must be 2,000 characters or fewer.');
       const res = analyze(message);
-      const id = 'chk-' + Math.floor(200 + Math.random() * 700);
+      const id = `chk-${nextCheckInSeq++}`;
       state.checkIns.unshift({ id, parentName, city, message, urgent: res.urgent, urgentMatches: res.urgentMatches });
-      res.categories.forEach((c, i) => {
-        state.tasks.unshift({ id: 'tsk-' + Math.floor(300 + Math.random() * 600) + i, checkInId: id, parentName, category: c.category, title: c.title, assignee: '', status: 'open' });
+      res.categories.forEach((c) => {
+        state.tasks.unshift({ id: `tsk-${nextTaskSeq++}`, checkInId: id, parentName, category: c.category, title: c.title, assignee: '', status: 'open' });
       });
       document.getElementById('input-message').value = '';
       updateLivePreview();
@@ -305,16 +339,25 @@
     }
 
     function assignTask(id, name) {
+      const activeId = document.activeElement ? document.activeElement.id : null;
       const t = state.tasks.find(x => x.id === id);
-      if (t) { t.assignee = name; render(); }
+      if (t) {
+        t.assignee = name;
+        render(activeId);
+      }
     }
 
     function toggleTask(id) {
+      const activeId = document.activeElement ? document.activeElement.id : null;
       const t = state.tasks.find(x => x.id === id);
-      if (t) { t.status = t.status === 'open' ? 'completed' : 'open'; render(); }
+      if (t) {
+        t.status = t.status === 'open' ? 'completed' : 'open';
+        render(activeId);
+      }
     }
 
     function fillPreset(type) {
+      stopVoiceSim();
       if (type === 'demo') {
         document.getElementById('input-name').value = 'Kamla Devi';
         document.getElementById('input-city').value = 'Jaipur';
@@ -328,17 +371,17 @@
     }
 
     function simulateVoice() {
+      stopVoiceSim();
       const eq = document.getElementById('voice-eq');
       eq.classList.remove('hidden'); eq.classList.add('flex');
       const words = 'I took my morning medicine. My BP tablets will finish in two days. The doctor asked me to return on Friday. I have had chest pain since this morning.'.split(' ');
       let i = 0;
-      const timer = setInterval(() => {
+      voiceTimer = setInterval(() => {
         i++;
         document.getElementById('input-message').value = words.slice(0, i).join(' ');
         updateLivePreview();
         if (i >= words.length) {
-          clearInterval(timer);
-          eq.classList.add('hidden'); eq.classList.remove('flex');
+          stopVoiceSim();
         }
       }, 90);
     }
@@ -359,17 +402,26 @@
 
     function resetDemo() { seed(); }
 
-    function render() {
+    function render(restoreFocusId) {
       const open = state.tasks.filter(t => t.status === 'open').length;
       const completed = state.tasks.filter(t => t.status === 'completed').length;
       const urgent = state.checkIns.filter(c => c.urgent);
       const pct = state.tasks.length ? Math.round((completed / state.tasks.length) * 100) : 0;
 
-      document.getElementById('urgent-banner-container').innerHTML = urgent.length ? `
-        <div class="urgent-pulse mb-6 rounded-2xl border-2 border-rose-500 bg-rose-600 p-4 text-white shadow-lg">
-          <p class="text-xs font-bold uppercase tracking-wider">Urgent Family Alert</p>
-          <p class="mt-1 text-base font-bold">${urgent[0].parentName} (${urgent[0].city}) reported: ${urgent[0].urgentMatches.join(', ')}</p>
-        </div>` : '';
+      const urgentContainer = document.getElementById('urgent-banner-container');
+      urgentContainer.replaceChildren();
+      if (urgent.length) {
+        const banner = document.createElement('div');
+        banner.className = 'urgent-pulse mb-6 rounded-2xl border-2 border-rose-500 bg-rose-600 p-4 text-white shadow-lg';
+        const tag = document.createElement('p');
+        tag.className = 'text-xs font-bold uppercase tracking-wider';
+        tag.textContent = 'Urgent Family Alert';
+        const details = document.createElement('p');
+        details.className = 'mt-1 text-base font-bold';
+        details.textContent = `${urgent[0].parentName} (${urgent[0].city}) reported: ${urgent[0].urgentMatches.join(', ')}`;
+        banner.append(tag, details);
+        urgentContainer.appendChild(banner);
+      }
 
       document.getElementById('pulse-card').innerHTML = `
         <p class="text-[11px] font-semibold uppercase tracking-wider text-teal-200">Weekly Care Coordination Pulse</p>
@@ -384,32 +436,90 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-4"><span class="text-xs text-slate-500">Urgent Alerts</span><p class="mt-1 text-2xl font-extrabold text-rose-700">${urgent.length}</p></div>
         <div class="rounded-2xl border border-slate-200 bg-white p-4"><span class="text-xs text-slate-500">Check-ins</span><p class="mt-1 text-2xl font-extrabold">${state.checkIns.length}</p></div>`;
 
-      document.getElementById('task-list').innerHTML = state.tasks.map(t => `
-        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5 ${t.status === 'completed' ? 'opacity-60 bg-slate-50' : ''}">
-          <div>
-            <span class="rounded bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-800">${t.category}</span>
-            <p class="mt-1 text-sm font-bold ${t.status === 'completed' ? 'line-through' : ''}">${t.title}</p>
-            <p class="text-xs text-slate-500">For ${t.parentName}</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <select onchange="assignTask('${t.id}', this.value)" class="rounded-lg border border-slate-200 px-2 py-1 text-xs">
-              <option value="">Unassigned</option>
-              ${FAMILY.map(f => `<option value="${f}" ${t.assignee === f ? 'selected' : ''}>${f}</option>`).join('')}
-            </select>
-            <button onclick="toggleTask('${t.id}')" class="rounded-lg px-3 py-1 text-xs font-semibold ${t.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-[#0F3D3E] text-white'}">
-              ${t.status === 'completed' ? 'Completed' : 'Mark Done'}
-            </button>
-          </div>
-        </div>`).join('');
+      const taskList = document.getElementById('task-list');
+      taskList.replaceChildren();
+      state.tasks.forEach(t => {
+        const card = document.createElement('div');
+        card.className = `flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5 ${t.status === 'completed' ? 'opacity-60 bg-slate-50' : ''}`;
 
-      document.getElementById('checkin-list').innerHTML = state.checkIns.map(c => `
-        <div class="rounded-xl border ${c.urgent ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} p-3.5 text-xs">
-          <div class="flex justify-between font-bold">
-            <span>${c.parentName} (${c.city})</span>
-            ${c.urgent ? '<span class="text-rose-700">URGENT</span>' : ''}
-          </div>
-          <p class="mt-1 text-slate-700">${c.message}</p>
-        </div>`).join('');
+        const info = document.createElement('div');
+        const cat = document.createElement('span');
+        cat.className = 'rounded bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-800';
+        cat.textContent = t.category;
+        const title = document.createElement('p');
+        title.className = `mt-1 text-sm font-bold ${t.status === 'completed' ? 'line-through' : ''}`;
+        title.textContent = t.title;
+        const parentEl = document.createElement('p');
+        parentEl.className = 'text-xs text-slate-500';
+        parentEl.textContent = `For ${t.parentName}`;
+        info.append(cat, title, parentEl);
+
+        const controls = document.createElement('div');
+        controls.className = 'flex items-center gap-2';
+        const selectId = `assign-${t.id}`;
+        const label = document.createElement('label');
+        label.setAttribute('for', selectId);
+        label.className = 'sr-only';
+        label.textContent = `Assign owner for ${t.title}`;
+
+        const select = document.createElement('select');
+        select.id = selectId;
+        select.className = 'rounded-lg border border-slate-200 px-2 py-1 text-xs';
+        const unassigned = document.createElement('option');
+        unassigned.value = '';
+        unassigned.textContent = 'Unassigned';
+        select.appendChild(unassigned);
+        FAMILY.forEach(f => {
+          const opt = document.createElement('option');
+          opt.value = f;
+          opt.textContent = f;
+          if (t.assignee === f) opt.selected = true;
+          select.appendChild(opt);
+        });
+        select.addEventListener('change', (ev) => assignTask(t.id, ev.target.value));
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.id = `toggle-${t.id}`;
+        toggleBtn.type = 'button';
+        toggleBtn.className = `rounded-lg px-3 py-1 text-xs font-semibold ${t.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-[#0F3D3E] text-white'}`;
+        toggleBtn.textContent = t.status === 'completed' ? 'Completed' : 'Mark Done';
+        toggleBtn.addEventListener('click', () => toggleTask(t.id));
+
+        controls.append(label, select, toggleBtn);
+        card.append(info, controls);
+        taskList.appendChild(card);
+      });
+
+      const checkinList = document.getElementById('checkin-list');
+      checkinList.replaceChildren();
+      state.checkIns.forEach(c => {
+        const card = document.createElement('div');
+        card.className = `rounded-xl border ${c.urgent ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} p-3.5 text-xs`;
+
+        const header = document.createElement('div');
+        header.className = 'flex justify-between font-bold';
+        const who = document.createElement('span');
+        who.textContent = `${c.parentName} (${c.city})`;
+        header.appendChild(who);
+        if (c.urgent) {
+          const uBadge = document.createElement('span');
+          uBadge.className = 'text-rose-700';
+          uBadge.textContent = 'URGENT';
+          header.appendChild(uBadge);
+        }
+
+        const msgEl = document.createElement('p');
+        msgEl.className = 'mt-1 text-slate-700';
+        msgEl.textContent = c.message;
+
+        card.append(header, msgEl);
+        checkinList.appendChild(card);
+      });
+
+      if (restoreFocusId) {
+        const el = document.getElementById(restoreFocusId);
+        if (el) el.focus();
+      }
     }
 
     seed();

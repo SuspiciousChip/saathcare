@@ -56,7 +56,7 @@ export async function checkBackendHealth(
   const start = performance.now();
   if (useRemote && API_BASE) {
     try {
-      const res = await fetch(`${API_BASE}/health`, { cache: "no-store" });
+      const res = await fetch(`${API_BASE}/api/health`, { cache: "no-store" });
       return {
         ok: res.ok,
         mode: "remote",
@@ -121,7 +121,8 @@ export async function submitCheckIn(
 ): Promise<{
   checkIn: CheckIn;
   createdTasks: CareTask[];
-  dashboard: DashboardResponse;
+  dashboard?: DashboardResponse;
+  refreshError?: string;
   log: ApiLogEntry;
 }> {
   const now = new Date().toISOString();
@@ -133,13 +134,22 @@ export async function submitCheckIn(
     });
     if (!res.ok) throw new Error(`POST /api/check-ins failed (${res.status})`);
     const payload = await res.json();
-    const dashRes = await fetchDashboard(true);
+    let dashboard: DashboardResponse | undefined;
+    let refreshError: string | undefined;
+    try {
+      const dashRes = await fetchDashboard(true);
+      dashboard = dashRes.data;
+    } catch (err) {
+      refreshError =
+        err instanceof Error ? err.message : "Dashboard refresh failed.";
+    }
     return {
       checkIn: payload.checkIn ?? payload,
       createdTasks: payload.tasks ?? payload.createdTasks ?? [],
-      dashboard: dashRes.data,
+      dashboard,
+      refreshError,
       log: {
-        id: `log-${Date.now()}`,
+        id: `log-${crypto.randomUUID()}`,
         method: "POST",
         path: "/api/check-ins",
         status: res.status,
@@ -153,7 +163,7 @@ export async function submitCheckIn(
 
   const state = readLocalState();
   const analysis = analyzeCheckInText(input.message);
-  const checkInId = `chk-${Math.floor(100 + Math.random() * 900)}`;
+  const checkInId = `chk-${crypto.randomUUID()}`;
 
   const checkIn: CheckIn = {
     id: checkInId,
@@ -166,8 +176,8 @@ export async function submitCheckIn(
     createdAt: now,
   };
 
-  const createdTasks: CareTask[] = analysis.categories.map((cat, idx) => ({
-    id: `tsk-${Math.floor(300 + Math.random() * 699) + idx}`,
+  const createdTasks: CareTask[] = analysis.categories.map((cat) => ({
+    id: `tsk-${crypto.randomUUID()}`,
     checkInId,
     parentName: checkIn.parentName,
     category: cat.category,
@@ -208,7 +218,12 @@ export async function updateTask(
   taskId: string,
   patch: { assignee?: string | null; status?: TaskStatus },
   useRemote: boolean
-): Promise<{ task: CareTask; dashboard: DashboardResponse; log: ApiLogEntry }> {
+): Promise<{
+  task: CareTask;
+  dashboard?: DashboardResponse;
+  refreshError?: string;
+  log: ApiLogEntry;
+}> {
   const now = new Date().toISOString();
   if (useRemote && API_BASE) {
     const res = await fetch(`${API_BASE}/api/tasks/${taskId}`, {
@@ -218,12 +233,21 @@ export async function updateTask(
     });
     if (!res.ok) throw new Error(`PATCH /api/tasks/${taskId} failed (${res.status})`);
     const task: CareTask = await res.json();
-    const dashRes = await fetchDashboard(true);
+    let dashboard: DashboardResponse | undefined;
+    let refreshError: string | undefined;
+    try {
+      const dashRes = await fetchDashboard(true);
+      dashboard = dashRes.data;
+    } catch (err) {
+      refreshError =
+        err instanceof Error ? err.message : "Dashboard refresh failed.";
+    }
     return {
       task,
-      dashboard: dashRes.data,
+      dashboard,
+      refreshError,
       log: {
-        id: `log-${Date.now()}`,
+        id: `log-${crypto.randomUUID()}`,
         method: "PATCH",
         path: `/api/tasks/${taskId}`,
         status: res.status,

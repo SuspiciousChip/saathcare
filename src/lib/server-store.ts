@@ -34,7 +34,7 @@ export function createCheckInRecord(input: {
   const store = getStore();
   const now = new Date().toISOString();
   const analysis = analyzeCheckInText(input.message);
-  const checkInId = `chk-${Math.floor(100 + Math.random() * 900)}`;
+  const checkInId = `chk-${crypto.randomUUID()}`;
 
   const checkIn: CheckIn = {
     id: checkInId,
@@ -47,8 +47,8 @@ export function createCheckInRecord(input: {
     createdAt: now,
   };
 
-  const createdTasks: CareTask[] = analysis.categories.map((cat, idx) => ({
-    id: `tsk-${Math.floor(300 + Math.random() * 699) + idx}`,
+  const createdTasks: CareTask[] = analysis.categories.map((cat) => ({
+    id: `tsk-${crypto.randomUUID()}`,
     checkInId,
     parentName: checkIn.parentName,
     category: cat.category,

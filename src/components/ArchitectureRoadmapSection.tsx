@@ -105,7 +105,7 @@ const API_ENDPOINTS = [
   },
   {
     method: "GET",
-    path: "/health",
+    path: "/api/health",
     desc: "Verify backend service availability.",
   },
 ];

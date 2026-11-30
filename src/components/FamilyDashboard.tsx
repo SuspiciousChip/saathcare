@@ -83,7 +83,8 @@ export function FamilyDashboard({
   onToggleTaskStatus,
 }: FamilyDashboardProps) {
   const [filter, setFilter] = useState<FilterOption>("all");
-  const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
+  const [pendingTaskIds, setPendingTaskIds] = useState<Record<string, boolean>>({});
+  const [taskErrors, setTaskErrors] = useState<Record<string, string>>({});
 
   const filteredTasks = tasks.filter((t) => {
     if (filter === "all") return true;
@@ -92,23 +93,54 @@ export function FamilyDashboard({
   });
 
   const handleAssign = async (taskId: string, value: string) => {
-    setBusyTaskId(taskId);
+    setPendingTaskIds((prev) => ({ ...prev, [taskId]: true }));
+    setTaskErrors((prev) => {
+      const next = { ...prev };
+      delete next[taskId];
+      return next;
+    });
     try {
       await onAssignTask(taskId, value || null);
+    } catch (err) {
+      setTaskErrors((prev) => ({
+        ...prev,
+        [taskId]:
+          err instanceof Error ? err.message : "Failed to update assignee.",
+      }));
     } finally {
-      setBusyTaskId(null);
+      setPendingTaskIds((prev) => {
+        const next = { ...prev };
+        delete next[taskId];
+        return next;
+      });
     }
   };
 
   const handleToggle = async (task: CareTask) => {
-    setBusyTaskId(task.id);
+    const taskId = task.id;
+    setPendingTaskIds((prev) => ({ ...prev, [taskId]: true }));
+    setTaskErrors((prev) => {
+      const next = { ...prev };
+      delete next[taskId];
+      return next;
+    });
     try {
       await onToggleTaskStatus(
-        task.id,
+        taskId,
         task.status === "open" ? "completed" : "open"
       );
+    } catch (err) {
+      setTaskErrors((prev) => ({
+        ...prev,
+        [taskId]:
+          err instanceof Error ? err.message : "Failed to update task status.",
+      }));
     } finally {
-      setBusyTaskId(null);
+      setPendingTaskIds((prev) => {
+        const next = { ...prev };
+        delete next[taskId];
+        return next;
+      });
     }
   };
 
@@ -287,7 +319,8 @@ export function FamilyDashboard({
               const style = CATEGORY_STYLES[task.category];
               const Icon = style.icon;
               const isCompleted = task.status === "completed";
-              const isBusy = busyTaskId === task.id;
+              const isBusy = Boolean(pendingTaskIds[task.id]);
+              const taskError = taskErrors[task.id];
               const isLinked = highlightedCheckInId === task.checkInId;
 
               return (
@@ -376,7 +409,7 @@ export function FamilyDashboard({
                           onChange={(e) =>
                             handleAssign(task.id, e.target.value)
                           }
-                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium outline-none transition ${
+                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition focus-visible:border-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 ${
                             task.assignee
                               ? "border-teal-200 bg-teal-50 text-teal-900"
                               : "border-slate-200 bg-slate-50 text-slate-600"
@@ -404,6 +437,14 @@ export function FamilyDashboard({
                         <Check className="h-3.5 w-3.5" />
                         <span>{isCompleted ? "Reopen" : "Mark Handled"}</span>
                       </button>
+                      {taskError && (
+                        <p
+                          role="alert"
+                          className="text-[11px] font-medium text-rose-600"
+                        >
+                          {taskError}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>

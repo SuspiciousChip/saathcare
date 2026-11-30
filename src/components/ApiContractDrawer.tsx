@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { CheckCircle2, Server, Terminal, X } from "lucide-react";
 import { ApiLogEntry } from "@/lib/api";
 
@@ -33,7 +34,7 @@ const CONTRACT_ENDPOINTS = [
   },
   {
     method: "GET",
-    route: "/health",
+    route: "/api/health",
     purpose: "Confirm that the backend is running.",
     badge: "bg-teal-500/15 text-teal-300 border-teal-500/30",
   },
@@ -47,17 +48,77 @@ export function ApiContractDrawer({
   latencyMs,
   logs,
 }: ApiContractDrawerProps) {
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const panel = drawerRef.current;
+    panel?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key === "Tab" && panel) {
+        const focusable = Array.from(
+          panel.querySelectorAll<HTMLElement>(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => !el.hasAttribute("disabled"));
+        if (focusable.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      previousFocusRef.current?.focus();
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs">
-      <div className="flex h-full w-full max-w-lg flex-col bg-slate-900 text-slate-100 shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="api-drawer-title"
+        tabIndex={-1}
+        className="flex h-full w-full max-w-lg flex-col bg-slate-900 text-slate-100 shadow-2xl outline-none"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <Server className="h-5 w-5 text-teal-400" />
             <div>
-              <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-white">
+              <h2
+                id="api-drawer-title"
+                className="font-[family-name:var(--font-display)] text-base font-bold text-white"
+              >
                 Backend API Contract & Live Telemetry
               </h2>
               <p className="text-xs text-slate-400">

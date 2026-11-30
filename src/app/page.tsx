@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Cloud,
@@ -49,6 +49,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<
     "dashboard" | "whatsapp" | "architecture"
   >("dashboard");
+  const requestGenRef = useRef(0);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -57,26 +58,41 @@ export default function Home() {
     }, 3500);
   }, []);
 
-  const loadAll = useCallback(async (mode: "local" | "remote") => {
-    const useRemote = mode === "remote";
-    const health = await checkBackendHealth(useRemote);
-    setHealthOk(health.ok);
-    setLatencyMs(health.latencyMs);
+  const loadAll = useCallback(
+    async (mode: "local" | "remote", gen: number) => {
+      const useRemote = mode === "remote";
+      const health = await checkBackendHealth(useRemote);
+      if (requestGenRef.current !== gen) return;
+      setHealthOk(health.ok);
+      setLatencyMs(health.latencyMs);
 
-    try {
-      const { data, log } = await fetchDashboard(useRemote);
-      setDashboard(data);
-      setLogs((prev) => [log, ...prev].slice(0, 20));
-    } catch {
-      // If remote fails, fall back cleanly
-      const { data, log } = await fetchDashboard(false);
-      setDashboard(data);
-      setLogs((prev) => [log, ...prev].slice(0, 20));
-    }
-  }, []);
+      try {
+        const { data, log } = await fetchDashboard(useRemote);
+        if (requestGenRef.current !== gen) return;
+        setDashboard(data);
+        setLogs((prev) => [log, ...prev].slice(0, 20));
+      } catch {
+        if (requestGenRef.current !== gen) return;
+        // Remote failed: switch to local mode so mutations target the local store
+        if (useRemote) {
+          setEngineMode("local");
+          showToast("Remote API unreachable — switched to local mode.");
+        }
+        const { data, log } = await fetchDashboard(false);
+        if (requestGenRef.current !== gen) return;
+        setDashboard(data);
+        setLogs((prev) => [log, ...prev].slice(0, 20));
+      }
+    },
+    [showToast]
+  );
 
   useEffect(() => {
-    loadAll(engineMode);
+    const gen = ++requestGenRef.current;
+    loadAll(engineMode, gen);
+    return () => {
+      requestGenRef.current += 1;
+    };
   }, [engineMode, loadAll]);
 
   const handleSubmitCheckIn = async (input: {
@@ -84,17 +100,25 @@ export default function Home() {
     city: string;
     message: string;
   }) => {
+    const gen = requestGenRef.current;
     setIsSubmitting(true);
     setActiveStep(2);
     try {
       const res = await submitCheckIn(input, engineMode === "remote");
+      if (requestGenRef.current !== gen) return;
       setActiveStep(3);
-      setDashboard(res.dashboard);
+      if (res.dashboard) {
+        setDashboard(res.dashboard);
+      }
       setLogs((prev) => [res.log, ...prev].slice(0, 20));
       setHighlightedCheckInId(res.checkIn.id);
 
       const taskCount = res.createdTasks.length;
-      if (res.checkIn.urgent) {
+      if (res.refreshError) {
+        showToast(
+          `Check-in saved, but dashboard refresh failed: ${res.refreshError}`
+        );
+      } else if (res.checkIn.urgent) {
         showToast(
           `Urgent alert flagged + ${taskCount} task(s) created for ${res.checkIn.parentName}!`
         );
@@ -106,23 +130,35 @@ export default function Home() {
         showToast(`Routine check-in saved for ${res.checkIn.parentName}.`);
       }
 
-      setTimeout(() => setActiveStep(4), 600);
+      setTimeout(() => {
+        if (requestGenRef.current === gen) {
+          setActiveStep(4);
+        }
+      }, 600);
     } finally {
-      setIsSubmitting(false);
+      if (requestGenRef.current === gen) {
+        setIsSubmitting(false);
+      }
     }
   };
 
   const handleAssignTask = async (taskId: string, assignee: string | null) => {
+    const gen = requestGenRef.current;
     const res = await updateTask(
       taskId,
       { assignee },
       engineMode === "remote"
     );
-    setDashboard(res.dashboard);
+    if (requestGenRef.current !== gen) return;
+    if (res.dashboard) {
+      setDashboard(res.dashboard);
+    }
     setLogs((prev) => [res.log, ...prev].slice(0, 20));
     setActiveStep(4);
     showToast(
-      assignee
+      res.refreshError
+        ? `Task ${taskId} updated, but refresh failed: ${res.refreshError}`
+        : assignee
         ? `Task ${taskId} assigned to ${assignee}.`
         : `Task ${taskId} unassigned.`
     );
@@ -132,34 +168,46 @@ export default function Home() {
     taskId: string,
     nextStatus: TaskStatus
   ) => {
+    const gen = requestGenRef.current;
     const res = await updateTask(
       taskId,
       { status: nextStatus },
       engineMode === "remote"
     );
-    setDashboard(res.dashboard);
+    if (requestGenRef.current !== gen) return;
+    if (res.dashboard) {
+      setDashboard(res.dashboard);
+    }
     setLogs((prev) => [res.log, ...prev].slice(0, 20));
     setActiveStep(4);
     showToast(
-      nextStatus === "completed"
+      res.refreshError
+        ? `Task ${taskId} updated, but refresh failed: ${res.refreshError}`
+        : nextStatus === "completed"
         ? `Task ${taskId} marked handled!`
         : `Task ${taskId} reopened.`
     );
   };
 
   const handleResetDemo = () => {
+    requestGenRef.current += 1;
+    setEngineMode("local");
     const data = resetLocalDemoState();
     setDashboard(data);
     setActiveStep(1);
     setHighlightedCheckInId(null);
-    showToast("Demo reset to initial family state.");
+    showToast("Demo reset to initial local family state.");
   };
 
   const urgentCheckIns = dashboard.checkIns.filter((c) => c.urgent);
 
   return (
     <div className="flex min-h-screen flex-col">
-      <HeaderBar
+      <div
+        className="flex flex-1 flex-col"
+        inert={apiDrawerOpen || undefined}
+      >
+        <HeaderBar
         activeStep={activeStep}
         healthOk={healthOk}
         engineMode={engineMode}
@@ -316,6 +364,7 @@ export default function Home() {
         Fictional prototype data only — no Aadhaar, exact addresses, or medical
         records stored.
       </footer>
+      </div>
 
       {/* Toast Notification */}
       {toast && (

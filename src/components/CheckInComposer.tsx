@@ -64,6 +64,7 @@ export function CheckInComposer({
   const [error, setError] = useState<string | null>(null);
   const [voiceSimActive, setVoiceSimActive] = useState(false);
   const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const draftRevisionRef = useRef(0);
 
   const preview = useMemo(() => analyzeCheckInText(message), [message]);
 
@@ -88,6 +89,7 @@ export function CheckInComposer({
     }
     setParentName(DEMO_CHECK_IN.parentName);
     setCity(DEMO_CHECK_IN.city);
+    draftRevisionRef.current += 1;
     setMessage("");
     setError(null);
     setVoiceSimActive(true);
@@ -96,6 +98,7 @@ export function CheckInComposer({
     let idx = 0;
     voiceTimerRef.current = setInterval(() => {
       idx += 1;
+      draftRevisionRef.current += 1;
       setMessage(words.slice(0, idx).join(" "));
       if (idx >= words.length) {
         stopVoiceSim();
@@ -107,6 +110,7 @@ export function CheckInComposer({
     stopVoiceSim();
     setParentName(preset.parentName);
     setCity(preset.city);
+    draftRevisionRef.current += 1;
     setMessage(preset.message);
     setError(null);
   };
@@ -127,8 +131,20 @@ export function CheckInComposer({
       return;
     }
     setError(null);
-    await onSubmit({ parentName, city, message });
-    setMessage("");
+    const submittedRevision = draftRevisionRef.current;
+    try {
+      await onSubmit({ parentName, city, message });
+      if (draftRevisionRef.current === submittedRevision) {
+        draftRevisionRef.current += 1;
+        setMessage("");
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to save check-in. Please try again."
+      );
+    }
   };
 
   const charCount = message.length;
@@ -238,7 +254,10 @@ export function CheckInComposer({
               id="parentName"
               type="text"
               value={parentName}
-              onChange={(e) => setParentName(e.target.value)}
+              onChange={(e) => {
+                setParentName(e.target.value);
+                setError(null);
+              }}
               placeholder="e.g. Kamla Devi"
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
             />
@@ -254,7 +273,10 @@ export function CheckInComposer({
               id="city"
               type="text"
               value={city}
-              onChange={(e) => setCity(e.target.value)}
+              onChange={(e) => {
+                setCity(e.target.value);
+                setError(null);
+              }}
               placeholder="e.g. Jaipur"
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
             />
@@ -281,7 +303,11 @@ export function CheckInComposer({
             id="checkInMessage"
             rows={4}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={(e) => {
+              draftRevisionRef.current += 1;
+              setMessage(e.target.value);
+              setError(null);
+            }}
             placeholder='Try: "My BP tablets will finish in two days. The doctor asked me to return on Friday..."'
             className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm leading-relaxed text-slate-900 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
           />
