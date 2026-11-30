@@ -14,6 +14,19 @@ function request(url: string, method: string, body: unknown) {
 }
 
 describe("SaathCare Node API validation", () => {
+  it("starts with an empty dashboard and zero real counts", async () => {
+    const response = await getDashboard(
+      new NextRequest("http://localhost/api/dashboard")
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      checkIns: [],
+      tasks: [],
+      counts: { open: 0, completed: 0, urgent: 0, totalCheckIns: 0 },
+    });
+  });
+
   it("serves the dashboard from the request-time route", async () => {
     const response = await getDashboard(
       new NextRequest("http://localhost/api/dashboard")

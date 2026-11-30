@@ -1,7 +1,7 @@
 import {
   analyzeCheckInText,
   computeDashboard,
-  createInitialSeedData,
+  createEmptyCareData,
 } from "./care-engine";
 import { CareTask, CheckIn, DashboardResponse, TaskStatus } from "./types";
 
@@ -16,7 +16,7 @@ const globalForStore = globalThis as unknown as {
 
 function getStore(): SaathCareStore {
   if (!globalForStore.__saathCareStore) {
-    globalForStore.__saathCareStore = createInitialSeedData();
+    globalForStore.__saathCareStore = createEmptyCareData();
   }
   return globalForStore.__saathCareStore;
 }

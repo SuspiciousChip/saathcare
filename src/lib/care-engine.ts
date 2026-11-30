@@ -3,73 +3,8 @@ import {
   CheckIn,
   DashboardResponse,
   ExtractionPreview,
-  FamilyMember,
   TaskCategory,
 } from "./types";
-
-export const FAMILY_MEMBERS: FamilyMember[] = [
-  {
-    name: "Aarav",
-    relation: "Son",
-    city: "Bengaluru",
-    initials: "AA",
-    color: "bg-teal-700 text-white",
-  },
-  {
-    name: "Priya",
-    relation: "Daughter",
-    city: "Mumbai",
-    initials: "PR",
-    color: "bg-amber-600 text-white",
-  },
-  {
-    name: "Rohan",
-    relation: "Son",
-    city: "Delhi",
-    initials: "RO",
-    color: "bg-indigo-600 text-white",
-  },
-  {
-    name: "Meera",
-    relation: "Daughter-in-law",
-    city: "Pune",
-    initials: "ME",
-    color: "bg-emerald-700 text-white",
-  },
-];
-
-export const DEMO_CHECK_IN = {
-  parentName: "Kamla Devi",
-  city: "Jaipur",
-  message:
-    "I took my morning medicine. My BP tablets will finish in two days. The doctor asked me to return on Friday. I have had chest pain since this morning.",
-};
-
-export const PRESET_CHECK_INS = [
-  {
-    label: "Hackathon Demo (All Signals)",
-    parentName: "Kamla Devi",
-    city: "Jaipur",
-    message: DEMO_CHECK_IN.message,
-    badge: "Urgent + 2 Tasks",
-  },
-  {
-    label: "Household & Ration",
-    parentName: "Rameshwar Sharma",
-    city: "Lucknow",
-    message:
-      "Morning walk went well. Cooking gas cylinder is almost empty and we need groceries and milk before evening.",
-    badge: "Household",
-  },
-  {
-    label: "Routine Safe Update",
-    parentName: "Sunita Verma",
-    city: "Nagpur",
-    message:
-      "Slept well last night and had breakfast on time. Everything is fine at home today.",
-    badge: "All Clear",
-  },
-];
 
 const URGENT_PHRASES = [
   "chest pain",
@@ -228,84 +163,11 @@ export function analyzeCheckInText(text: string): ExtractionPreview {
   };
 }
 
-export function createInitialSeedData(): {
+export function createEmptyCareData(): {
   checkIns: CheckIn[];
   tasks: CareTask[];
 } {
-  const now = Date.now();
-  const minsAgo = (m: number) => new Date(now - m * 60_000).toISOString();
-
-  const checkIns: CheckIn[] = [
-    {
-      id: "chk-102",
-      parentName: "Rameshwar Sharma",
-      city: "Lucknow",
-      message:
-        "Had lunch on time. Sugar tablets are almost over and need groceries for the week.",
-      urgent: false,
-      urgentMatches: [],
-      detectedCategories: ["medication", "household"],
-      createdAt: minsAgo(48),
-    },
-    {
-      id: "chk-101",
-      parentName: "Kamla Devi",
-      city: "Jaipur",
-      message:
-        "Lab test report came back. Need to book a follow-up visit with Dr. Mehta next week.",
-      urgent: false,
-      urgentMatches: [],
-      detectedCategories: ["appointment"],
-      createdAt: minsAgo(165),
-    },
-  ];
-
-  const tasks: CareTask[] = [
-    {
-      id: "tsk-203",
-      checkInId: "chk-102",
-      parentName: "Rameshwar Sharma",
-      category: "medication",
-      title: "Refill prescribed medication",
-      description: 'Detected from: "Sugar tablets are almost over"',
-      matchedRule: "medication.refill",
-      status: "open",
-      assignee: "Priya",
-      urgent: false,
-      createdAt: minsAgo(48),
-      completedAt: null,
-    },
-    {
-      id: "tsk-202",
-      checkInId: "chk-102",
-      parentName: "Rameshwar Sharma",
-      category: "household",
-      title: "Arrange household & essentials support",
-      description: 'Detected from: "groceries"',
-      matchedRule: "household.essentials",
-      status: "open",
-      assignee: null,
-      urgent: false,
-      createdAt: minsAgo(48),
-      completedAt: null,
-    },
-    {
-      id: "tsk-201",
-      checkInId: "chk-101",
-      parentName: "Kamla Devi",
-      category: "appointment",
-      title: "Coordinate upcoming medical appointment",
-      description: 'Detected from: "follow-up visit with Dr. Mehta"',
-      matchedRule: "appointment.visit",
-      status: "completed",
-      assignee: "Aarav",
-      urgent: false,
-      createdAt: minsAgo(165),
-      completedAt: minsAgo(90),
-    },
-  ];
-
-  return { checkIns, tasks };
+  return { checkIns: [], tasks: [] };
 }
 
 export function computeDashboard(
