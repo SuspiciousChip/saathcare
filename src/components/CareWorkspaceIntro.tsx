@@ -16,17 +16,22 @@ export function CareWorkspaceIntro() {
       <a className="intro-link" href="#check-in-form">
         Record a check-in <ArrowDown size={18} />
       </a>
-      <ol className="workflow" id="how-it-works">
+    </div>
+  );
+}
+
+export function CareWorkflow() {
+  return (
+      <ol className="workflow" id="how-it-works" aria-label="How SaathCare works">
         {WORKFLOW.map(({ icon: Icon, title, text }) => (
           <li key={title}>
             <Icon aria-hidden="true" />
             <div>
-              <h2>{title}</h2>
+              <strong>{title}</strong>
               <p>{text}</p>
             </div>
           </li>
         ))}
       </ol>
-    </div>
   );
 }

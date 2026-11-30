@@ -76,6 +76,20 @@ describe("SaathCare Node API validation", () => {
     expect(response.status).toBe(400);
   });
 
+  it("preserves an omitted location as empty", async () => {
+    const response = await POST(
+      request("http://localhost/api/check-ins", "POST", {
+        parentName: "Maa",
+        city: "   ",
+        message: "Everything is fine today.",
+      })
+    );
+    const created = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(created.checkIn.city).toBe("");
+  });
+
   it("detects 'fell' as urgent and lists the new check-in", async () => {
     const createResponse = await POST(
       request("http://localhost/api/check-ins", "POST", {

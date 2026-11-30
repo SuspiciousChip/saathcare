@@ -6,6 +6,7 @@ export function TechnicalDisclosure() {
       <div>
         <h2 id="technical-title">What runs today</h2>
         <p>Chat keeps the message. SaathCare keeps the follow-up.</p>
+        <a className="technical-action" href="#check-in-form">Record a check-in</a>
       </div>
       <div className="technical-flow" aria-label="Current and planned architecture">
         <div>

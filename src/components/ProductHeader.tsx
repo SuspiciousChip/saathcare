@@ -3,7 +3,7 @@
 import { HeartHandshake, Server } from "lucide-react";
 
 interface ProductHeaderProps {
-  healthOk: boolean;
+  healthOk: boolean | null;
   onOpenTechnicalDetails: () => void;
 }
 
@@ -28,11 +28,12 @@ export function ProductHeader({
             type="button"
             className="service-status"
             onClick={onOpenTechnicalDetails}
-            aria-label={`Open technical details. Service ${healthOk ? "available" : "unavailable"}.`}
+            aria-label={`Open technical details. Service ${healthOk === null ? "status loading" : healthOk ? "available" : "unavailable"}.`}
           >
-            <span className={healthOk ? "status-dot is-online" : "status-dot"} />
+            <span className={healthOk ? "status-dot is-online" : healthOk === false ? "status-dot" : "status-dot is-loading"} />
             <Server size={16} />
-            <span className="status-copy">{healthOk ? "Service online" : "Service unavailable"}</span>
+            <span className="status-copy">{healthOk === null ? "Checking service" : healthOk ? "Service online" : "Service unavailable"}</span>
+            <span className="status-short" aria-hidden="true">{healthOk === null ? "Checking" : healthOk ? "Online" : "Offline"}</span>
           </button>
         </nav>
       </div>

@@ -43,7 +43,7 @@ export function createCheckInRecord(input: {
   const checkIn: CheckIn = {
     id: checkInId,
     parentName: input.parentName.trim(),
-    city: input.city?.trim() || "Home",
+    city: input.city?.trim() ?? "",
     message: input.message.trim(),
     urgent: analysis.urgent,
     urgentMatches: analysis.urgentMatches,

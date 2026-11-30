@@ -11,8 +11,9 @@ describe("SaathCare product surface", () => {
     expect(html).toContain("Record the update");
     expect(html).toContain("Detect care needs");
     expect(html).toContain("Assign the follow-up");
-    expect(html).toContain("No check-ins yet");
-    expect(html).toContain("No care tasks yet");
+    expect(html).toContain("Loading care workspace");
+    expect(html).not.toContain("No check-ins yet");
+    expect(html).not.toContain("No care tasks yet");
     expect(html).toContain(
       "Chat keeps the message. SaathCare keeps the follow-up."
     );
@@ -24,5 +25,10 @@ describe("SaathCare product surface", () => {
     expect(html).not.toContain("Rameshwar Sharma");
     expect(html).not.toContain("Use Local");
     expect(html).not.toMatch(/\d+ms/);
+    expect(html).not.toContain("Service online");
+
+    expect(html.indexOf("Record a check-in")).toBeLessThan(
+      html.indexOf("Record the update")
+    );
   });
 });

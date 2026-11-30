@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const city = typeof body?.city === "string" ? body.city.trim() : "Home";
+    const city = typeof body?.city === "string" ? body.city.trim() : "";
 
     if (!parentName) {
       return NextResponse.json(

@@ -51,7 +51,7 @@ export function FamilyDashboard({
   };
 
   return (
-    <section className="care-board" aria-labelledby="board-title">
+    <section className="care-board" aria-labelledby="board-title" data-visual="live-care-board">
       <div className="board-heading">
         <div>
           <h2 id="board-title">Care workspace</h2>

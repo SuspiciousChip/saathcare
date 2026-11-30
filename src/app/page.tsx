@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, TriangleAlert } from "lucide-react";
 import { ApiContractDrawer } from "@/components/ApiContractDrawer";
-import { CareWorkspaceIntro } from "@/components/CareWorkspaceIntro";
+import { CareWorkflow, CareWorkspaceIntro } from "@/components/CareWorkspaceIntro";
 import { CheckInComposer } from "@/components/CheckInComposer";
 import { FamilyDashboard } from "@/components/FamilyDashboard";
 import { ProductHeader } from "@/components/ProductHeader";
 import { TechnicalDisclosure } from "@/components/TechnicalDisclosure";
 import { ApiLogEntry, checkBackendHealth, fetchDashboard, submitCheckIn, updateTask } from "@/lib/api";
+import { getCheckInConfirmation } from "@/lib/care-feedback";
 import { DashboardResponse, TaskStatus } from "@/lib/types";
 
 const EMPTY_DASHBOARD: DashboardResponse = {
@@ -18,7 +19,8 @@ const EMPTY_DASHBOARD: DashboardResponse = {
 };
 
 export default function Home() {
-  const [healthOk, setHealthOk] = useState(true);
+  const [healthOk, setHealthOk] = useState<boolean | null>(null);
+  const [dashboardStatus, setDashboardStatus] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dashboard, setDashboard] = useState<DashboardResponse>(EMPTY_DASHBOARD);
   const [logs, setLogs] = useState<ApiLogEntry[]>([]);
@@ -44,14 +46,16 @@ export default function Home() {
       setDashboard(result.data);
       setLogs((current) => [result.log, ...current].slice(0, 20));
       setLoadError(null);
+      setDashboardStatus("ready");
     } catch (caught) {
       if (generation !== generationRef.current) return;
       setLoadError(caught instanceof Error ? caught.message : "The care workspace could not be loaded.");
+      setDashboardStatus("error");
     }
   }, []);
 
   useEffect(() => {
-    void loadDashboard();
+    queueMicrotask(() => void loadDashboard());
     return () => { generationRef.current += 1; };
   }, [loadDashboard]);
 
@@ -63,7 +67,7 @@ export default function Home() {
       setLogs((current) => [result.log, ...current].slice(0, 20));
       setHighlightedCheckInId(result.checkIn.id);
       setLoadError(result.refreshError ?? null);
-      showToast(result.checkIn.urgent ? "Urgent language detected. Review the new care tasks." : result.createdTasks.length ? `${result.createdTasks.length} care task${result.createdTasks.length === 1 ? "" : "s"} created.` : "Check-in saved. No task phrases were detected.");
+      showToast(getCheckInConfirmation({ urgent: result.checkIn.urgent, taskCount: result.createdTasks.length }));
     } finally {
       setIsSubmitting(false);
     }
@@ -91,6 +95,7 @@ export default function Home() {
           <section className="product-hero site-wrap">
             <CareWorkspaceIntro />
             <CheckInComposer onSubmit={handleSubmit} isSubmitting={isSubmitting} />
+            <CareWorkflow />
           </section>
 
           <section className="workspace-section" id="workspace">
@@ -102,7 +107,9 @@ export default function Home() {
                   <button type="button" onClick={() => void loadDashboard()}>Try again</button>
                 </div>
               )}
-              <FamilyDashboard
+              {dashboardStatus === "loading" ? (
+                <div className="workspace-loading" role="status">Loading care workspace</div>
+              ) : dashboardStatus === "ready" ? <FamilyDashboard
                 checkIns={dashboard.checkIns}
                 tasks={dashboard.tasks}
                 counts={dashboard.counts}
@@ -110,11 +117,11 @@ export default function Home() {
                 onHighlightCheckIn={setHighlightedCheckInId}
                 onAssignTask={handleAssignTask}
                 onToggleTaskStatus={handleToggleTaskStatus}
-              />
+              /> : null}
             </div>
           </section>
 
-          <div className="site-wrap"><TechnicalDisclosure /></div>
+          <section className="technical-section"><div className="site-wrap"><TechnicalDisclosure /></div></section>
         </main>
         <footer className="product-footer">
           <div className="site-wrap">
@@ -126,7 +133,7 @@ export default function Home() {
       </div>
 
       {toast && <div className="product-toast" role="status"><CheckCircle2 aria-hidden="true" />{toast}</div>}
-      <ApiContractDrawer open={apiDrawerOpen} onClose={() => setApiDrawerOpen(false)} healthOk={healthOk} logs={logs} />
+      <ApiContractDrawer open={apiDrawerOpen} onClose={() => setApiDrawerOpen(false)} healthOk={healthOk === true} logs={logs} />
     </div>
   );
 }

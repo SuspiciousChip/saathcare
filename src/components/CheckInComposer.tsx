@@ -43,13 +43,13 @@ export function CheckInComposer({ onSubmit, isSubmitting }: CheckInComposerProps
   };
 
   return (
-    <section className="composer" id="check-in-form" aria-labelledby="composer-title">
+    <section className="composer" id="check-in-form" aria-labelledby="composer-title" data-visual="live-check-in-interface">
       <div className="composer-heading">
         <div>
           <h2 id="composer-title">Record a check-in</h2>
           <p>Use the words your family member used. SaathCare will surface the follow-up.</p>
         </div>
-        <span className="privacy-note">Stored for this prototype session</span>
+        <span className="privacy-note">This prototype shares entries across visitors until the server restarts.</span>
       </div>
 
       <form onSubmit={handleSubmit} noValidate>
