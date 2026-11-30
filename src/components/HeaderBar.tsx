@@ -1,22 +1,11 @@
 "use client";
 
-import {
-  Activity,
-  CheckCircle2,
-  HeartHandshake,
-  RotateCcw,
-  Server,
-  Sparkles,
-} from "lucide-react";
+import { CheckCircle2, HeartHandshake, Server, Sparkles } from "lucide-react";
 
 interface HeaderBarProps {
   activeStep: 1 | 2 | 3 | 4;
   healthOk: boolean;
-  engineMode: "local" | "remote";
-  hasRemoteUrl: boolean;
-  onToggleMode: () => void;
   onOpenApiDrawer: () => void;
-  onResetDemo: () => void;
 }
 
 const PIPELINE_STEPS = [
@@ -29,11 +18,7 @@ const PIPELINE_STEPS = [
 export function HeaderBar({
   activeStep,
   healthOk,
-  engineMode,
-  hasRemoteUrl,
-  onToggleMode,
   onOpenApiDrawer,
-  onResetDemo,
 }: HeaderBarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-teal-900/15 bg-[#0F3D3E] text-white shadow-md">
@@ -114,33 +99,7 @@ export function HeaderBar({
               }`}
             />
             <Server className="h-3.5 w-3.5 text-teal-200" />
-            <span className="hidden sm:inline">
-              {engineMode === "remote" ? "Node API" : "Deterministic Engine"}
-            </span>
-          </button>
-
-          {hasRemoteUrl && (
-            <button
-              type="button"
-              onClick={onToggleMode}
-              className="flex items-center gap-1.5 rounded-lg bg-teal-500/20 px-2.5 py-1.5 text-xs font-medium text-teal-100 ring-1 ring-teal-300/30 transition hover:bg-teal-500/30"
-              title="Switch between Local Engine and Remote API"
-            >
-              <Activity className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">
-                {engineMode === "local" ? "Use Remote" : "Use Local"}
-              </span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={onResetDemo}
-            className="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-teal-100 ring-1 ring-white/15 transition hover:bg-white/20"
-            title="Reset dashboard to initial demo state"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Reset</span>
+            <span className="hidden sm:inline">Node API</span>
           </button>
         </div>
       </div>

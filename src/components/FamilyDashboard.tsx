@@ -15,7 +15,6 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { FAMILY_MEMBERS } from "@/lib/care-engine";
 import {
   CareTask,
   CheckIn,
@@ -160,24 +159,6 @@ export function FamilyDashboard({
             <h3 className="mt-0.5 font-[family-name:var(--font-display)] text-lg font-bold">
               {counts.completed} of {totalTasks} care needs handled ({completionPct}%)
             </h3>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {FAMILY_MEMBERS.map((m) => {
-              const assignedCount = tasks.filter(
-                (t) => t.assignee === m.name && t.status === "open"
-              ).length;
-              return (
-                <span
-                  key={m.name}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-teal-50 ring-1 ring-white/15"
-                >
-                  <span className="font-bold">{m.name}</span>
-                  <span className="rounded-full bg-teal-400/20 px-1.5 text-[10px] font-bold text-teal-200">
-                    {assignedCount}
-                  </span>
-                </span>
-              );
-            })}
           </div>
         </div>
         <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-black/25">
@@ -402,26 +383,18 @@ export function FamilyDashboard({
                     <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
                       <div className="flex items-center gap-1.5">
                         <UserCheck className="h-3.5 w-3.5 text-slate-400" />
-                        <select
+                        <input
                           aria-label={`Assign owner for ${task.title}`}
                           disabled={isBusy}
-                          value={task.assignee ?? ""}
-                          onChange={(e) =>
-                            handleAssign(task.id, e.target.value)
-                          }
+                          defaultValue={task.assignee ?? ""}
+                          placeholder="Add owner"
+                          onBlur={(e) => handleAssign(task.id, e.target.value)}
                           className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition focus-visible:border-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 ${
                             task.assignee
                               ? "border-teal-200 bg-teal-50 text-teal-900"
                               : "border-slate-200 bg-slate-50 text-slate-600"
                           }`}
-                        >
-                          <option value="">Unassigned</option>
-                          {FAMILY_MEMBERS.map((m) => (
-                            <option key={m.name} value={m.name}>
-                              {m.name} ({m.city})
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </div>
 
                       <button

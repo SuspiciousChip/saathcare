@@ -7,9 +7,7 @@ import { ApiLogEntry } from "@/lib/api";
 interface ApiContractDrawerProps {
   open: boolean;
   onClose: () => void;
-  engineMode: "local" | "remote";
   healthOk: boolean;
-  latencyMs: number;
   logs: ApiLogEntry[];
 }
 
@@ -43,9 +41,7 @@ const CONTRACT_ENDPOINTS = [
 export function ApiContractDrawer({
   open,
   onClose,
-  engineMode,
   healthOk,
-  latencyMs,
   logs,
 }: ApiContractDrawerProps) {
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -127,13 +123,8 @@ export function ApiContractDrawer({
                 Backend API Contract & Live Telemetry
               </h2>
               <p className="text-xs text-slate-400">
-                Mode:{" "}
-                <span className="font-mono text-teal-300">
-                  {engineMode === "local"
-                    ? "Deterministic In-Browser Engine"
-                    : "External Node/Express API"}
-                </span>{" "}
-                · {healthOk ? "Healthy" : "Unreachable"} ({latencyMs}ms)
+                <span className="font-mono text-teal-300">Next.js Node API</span>{" "}
+                · {healthOk ? "Healthy" : "Unreachable"}
               </p>
             </div>
           </div>

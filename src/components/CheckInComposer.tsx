@@ -1,24 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CalendarClock,
   Home,
   MessageSquarePlus,
-  Mic,
   Pill,
   Send,
   Sparkles,
-  Square,
-  Volume2,
-  Zap,
 } from "lucide-react";
-import {
-  analyzeCheckInText,
-  DEMO_CHECK_IN,
-  PRESET_CHECK_INS,
-} from "@/lib/care-engine";
+import { analyzeCheckInText } from "@/lib/care-engine";
 import { TaskCategory } from "@/lib/types";
 
 interface CheckInComposerProps {
@@ -58,66 +50,16 @@ export function CheckInComposer({
   onSubmit,
   isSubmitting,
 }: CheckInComposerProps) {
-  const [parentName, setParentName] = useState("Kamla Devi");
-  const [city, setCity] = useState("Jaipur");
+  const [parentName, setParentName] = useState("");
+  const [city, setCity] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [voiceSimActive, setVoiceSimActive] = useState(false);
-  const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const draftRevisionRef = useRef(0);
 
   const preview = useMemo(() => analyzeCheckInText(message), [message]);
 
-  useEffect(() => {
-    return () => {
-      if (voiceTimerRef.current) clearInterval(voiceTimerRef.current);
-    };
-  }, []);
-
-  const stopVoiceSim = () => {
-    if (voiceTimerRef.current) {
-      clearInterval(voiceTimerRef.current);
-      voiceTimerRef.current = null;
-    }
-    setVoiceSimActive(false);
-  };
-
-  const handleSimulateVoice = () => {
-    if (voiceSimActive) {
-      stopVoiceSim();
-      return;
-    }
-    setParentName(DEMO_CHECK_IN.parentName);
-    setCity(DEMO_CHECK_IN.city);
-    draftRevisionRef.current += 1;
-    setMessage("");
-    setError(null);
-    setVoiceSimActive(true);
-
-    const words = DEMO_CHECK_IN.message.split(" ");
-    let idx = 0;
-    voiceTimerRef.current = setInterval(() => {
-      idx += 1;
-      draftRevisionRef.current += 1;
-      setMessage(words.slice(0, idx).join(" "));
-      if (idx >= words.length) {
-        stopVoiceSim();
-      }
-    }, 95);
-  };
-
-  const handlePreset = (preset: (typeof PRESET_CHECK_INS)[number]) => {
-    stopVoiceSim();
-    setParentName(preset.parentName);
-    setCity(preset.city);
-    draftRevisionRef.current += 1;
-    setMessage(preset.message);
-    setError(null);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    stopVoiceSim();
     if (!parentName.trim()) {
       setError("Please enter the parent or family member's name.");
       return;
@@ -167,78 +109,6 @@ export function CheckInComposer({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSimulateVoice}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
-            voiceSimActive
-              ? "bg-rose-600 text-white shadow-sm ring-2 ring-rose-300"
-              : "bg-teal-50 text-teal-900 ring-1 ring-teal-200 hover:bg-teal-100"
-          }`}
-          title="Simulate Amazon Transcribe voice check-in"
-        >
-          {voiceSimActive ? (
-            <>
-              <Square className="h-3 w-3 fill-current" />
-              <span>Stop</span>
-            </>
-          ) : (
-            <>
-              <Mic className="h-3.5 w-3.5 text-teal-700" />
-              <span>Voice Preview</span>
-            </>
-          )}
-        </button>
-      </div>
-
-      {/* Animated Voice Equalizer when simulating */}
-      {voiceSimActive && (
-        <div className="animate-slide-up flex items-center justify-between rounded-xl border border-teal-200 bg-gradient-to-r from-teal-950 to-[#0F3D3E] px-4 py-2.5 text-white shadow-sm">
-          <div className="flex items-center gap-3">
-            <Volume2 className="h-4 w-4 text-teal-300" />
-            <div>
-              <p className="text-xs font-semibold">
-                Streaming parent voice check-in…
-              </p>
-              <p className="text-[10px] text-teal-200/80">
-                Amazon Transcribe preview (Kamla Devi · Jaipur)
-              </p>
-            </div>
-          </div>
-          <div className="flex h-5 items-end gap-1">
-            <span className="eq-bar-1 h-5 w-1 rounded-full bg-teal-300" />
-            <span className="eq-bar-2 h-5 w-1 rounded-full bg-emerald-300" />
-            <span className="eq-bar-3 h-5 w-1 rounded-full bg-teal-200" />
-            <span className="eq-bar-4 h-5 w-1 rounded-full bg-amber-300" />
-            <span className="eq-bar-5 h-5 w-1 rounded-full bg-teal-300" />
-          </div>
-        </div>
-      )}
-
-      {/* Quick Demo Presets */}
-      <div className="rounded-xl border border-teal-100 bg-teal-50/50 p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-teal-900">
-            <Zap className="h-3.5 w-3.5 text-amber-500" />
-            One-Click Demo Scenarios
-          </span>
-          <span className="text-[10px] text-teal-700">Click to auto-fill</span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {PRESET_CHECK_INS.map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => handlePreset(preset)}
-              className="group inline-flex items-center gap-1.5 rounded-lg border border-teal-200/80 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-2xs transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-950"
-            >
-              <span>{preset.label}</span>
-              <span className="rounded bg-teal-100 px-1.5 py-0.5 font-mono text-[10px] text-teal-800 group-hover:bg-teal-200">
-                {preset.badge}
-              </span>
-            </button>
-          ))}
-        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
