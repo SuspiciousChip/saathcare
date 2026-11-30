@@ -1,280 +1,121 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import {
-  AlertTriangle,
-  CalendarClock,
-  Home,
-  MessageSquarePlus,
-  Pill,
-  Send,
-  Sparkles,
-} from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, Home, Pill } from "lucide-react";
 import { analyzeCheckInText } from "@/lib/care-engine";
 import { TaskCategory } from "@/lib/types";
 
 interface CheckInComposerProps {
-  onSubmit: (input: {
-    parentName: string;
-    city: string;
-    message: string;
-  }) => Promise<void>;
+  onSubmit: (input: { parentName: string; city: string; message: string }) => Promise<void>;
   isSubmitting: boolean;
 }
 
-const CATEGORY_META: Record<
-  TaskCategory,
-  { label: string; icon: typeof Pill; pillClass: string; highlightClass: string }
-> = {
-  medication: {
-    label: "Medication",
-    icon: Pill,
-    pillClass: "bg-amber-100 text-amber-900 border-amber-300",
-    highlightClass: "bg-amber-200/80 text-amber-950 rounded px-1 font-medium",
-  },
-  appointment: {
-    label: "Appointment",
-    icon: CalendarClock,
-    pillClass: "bg-sky-100 text-sky-900 border-sky-300",
-    highlightClass: "bg-sky-200/80 text-sky-950 rounded px-1 font-medium",
-  },
-  household: {
-    label: "Household",
-    icon: Home,
-    pillClass: "bg-violet-100 text-violet-900 border-violet-300",
-    highlightClass: "bg-violet-200/80 text-violet-950 rounded px-1 font-medium",
-  },
+const CATEGORY_META: Record<TaskCategory, { label: string; icon: typeof Pill }> = {
+  medication: { label: "Medication", icon: Pill },
+  appointment: { label: "Appointment", icon: CalendarClock },
+  household: { label: "Household", icon: Home },
 };
 
-export function CheckInComposer({
-  onSubmit,
-  isSubmitting,
-}: CheckInComposerProps) {
+export function CheckInComposer({ onSubmit, isSubmitting }: CheckInComposerProps) {
   const [parentName, setParentName] = useState("");
   const [city, setCity] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const draftRevisionRef = useRef(0);
-
+  const revisionRef = useRef(0);
   const preview = useMemo(() => analyzeCheckInText(message), [message]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!parentName.trim()) {
-      setError("Please enter the parent or family member's name.");
-      return;
-    }
-    if (!message.trim()) {
-      setError("Please write a short daily update.");
-      return;
-    }
-    if (message.trim().length > 2000) {
-      setError("Check-in update must be 2,000 characters or fewer.");
-      return;
-    }
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!parentName.trim()) return setError("Enter the family member’s name.");
+    if (!message.trim()) return setError("Write the update you received.");
+    if (message.trim().length > 2000) return setError("Keep the update within 2,000 characters.");
+    const revision = revisionRef.current;
     setError(null);
-    const submittedRevision = draftRevisionRef.current;
     try {
       await onSubmit({ parentName, city, message });
-      if (draftRevisionRef.current === submittedRevision) {
-        draftRevisionRef.current += 1;
+      if (revisionRef.current === revision) {
+        revisionRef.current += 1;
         setMessage("");
       }
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to save check-in. Please try again."
-      );
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The check-in could not be saved. Try again.");
     }
   };
 
-  const charCount = message.length;
-  const charPct = Math.min(100, Math.round((charCount / 2000) * 100));
-
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-md backdrop-blur-sm">
-      <div className="flex items-start justify-between gap-3">
+    <section className="composer" id="check-in-form" aria-labelledby="composer-title">
+      <div className="composer-heading">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-teal-800 ring-1 ring-teal-200">
-            <MessageSquarePlus className="h-3.5 w-3.5" />
-            Step 1 · Parent Check-in Studio
-          </div>
-          <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-slate-900">
-            One simple daily update
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            No complex forms. Type or preview voice-to-text — SaathCare extracts
-            tasks and flags urgent concerns live.
-          </p>
+          <h2 id="composer-title">Record a check-in</h2>
+          <p>Use the words your family member used. SaathCare will surface the follow-up.</p>
         </div>
-
+        <span className="privacy-note">Stored for this prototype session</span>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="parentName"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              Parent / Family Member Name
-            </label>
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="field-row">
+          <label>
+            <span>Family member</span>
             <input
-              id="parentName"
-              type="text"
               value={parentName}
-              onChange={(e) => {
-                setParentName(e.target.value);
-                setError(null);
-              }}
-              placeholder="e.g. Kamla Devi"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
+              maxLength={80}
+              autoComplete="name"
+              onChange={(event) => { setParentName(event.target.value); setError(null); }}
+              placeholder="Name"
             />
-          </div>
-          <div>
-            <label
-              htmlFor="city"
-              className="mb-1 block text-xs font-semibold text-slate-700"
-            >
-              City
-            </label>
+          </label>
+          <label>
+            <span>City or location</span>
             <input
-              id="city"
-              type="text"
               value={city}
-              onChange={(e) => {
-                setCity(e.target.value);
-                setError(null);
-              }}
-              placeholder="e.g. Jaipur"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
+              maxLength={80}
+              onChange={(event) => { setCity(event.target.value); setError(null); }}
+              placeholder="Optional"
             />
-          </div>
+          </label>
         </div>
 
-        <div>
-          <div className="mb-1 flex items-center justify-between">
-            <label
-              htmlFor="checkInMessage"
-              className="block text-xs font-semibold text-slate-700"
-            >
-              Daily Check-in Message
-            </label>
-            <span
-              className={`font-mono text-[10px] ${
-                charCount > 1800 ? "font-bold text-rose-600" : "text-slate-400"
-              }`}
-            >
-              {charCount} / 2,000
-            </span>
-          </div>
+        <label>
+          <span>Check-in update</span>
           <textarea
-            id="checkInMessage"
-            rows={4}
             value={message}
-            onChange={(e) => {
-              draftRevisionRef.current += 1;
-              setMessage(e.target.value);
+            maxLength={2000}
+            rows={5}
+            onChange={(event) => {
+              revisionRef.current += 1;
+              setMessage(event.target.value);
               setError(null);
             }}
-            placeholder='Try: "My BP tablets will finish in two days. The doctor asked me to return on Friday..."'
-            className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm leading-relaxed text-slate-900 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-500/20"
+            placeholder="Write the update exactly as you received it"
           />
-          <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              className={`h-full transition-all duration-200 ${
-                charCount > 1800 ? "bg-rose-500" : "bg-teal-500"
-              }`}
-              style={{ width: `${charPct}%` }}
-            />
-          </div>
-        </div>
+        </label>
 
-        {error && (
-          <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 ring-1 ring-rose-200">
-            {error}
-          </p>
-        )}
-
-        {/* Live Deterministic Rule X-Ray */}
-        {message.trim().length > 0 && (
-          <div className="animate-slide-up rounded-xl border border-teal-200/80 bg-gradient-to-br from-slate-50 to-teal-50/30 p-3.5 shadow-inner">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-teal-900">
-                <Sparkles className="h-3.5 w-3.5 text-teal-600" />
-                Live Rule Extraction X-Ray
-              </span>
-              <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-slate-500 ring-1 ring-slate-200">
-                1 task / category
-              </span>
-            </div>
-
-            {/* Highlighted text */}
-            <p className="rounded-lg border border-slate-200/80 bg-white p-2.5 text-xs leading-relaxed text-slate-700">
-              {preview.highlights.map((seg, i) => {
-                if (seg.type === "normal") {
-                  return <span key={i}>{seg.text}</span>;
-                }
-                if (seg.type === "urgent") {
-                  return (
-                    <mark
-                      key={i}
-                      className="rounded bg-rose-200 px-1 font-semibold text-rose-950"
-                    >
-                      {seg.text}
-                    </mark>
-                  );
-                }
-                return (
-                  <mark key={i} className={CATEGORY_META[seg.type].highlightClass}>
-                    {seg.text}
-                  </mark>
-                );
-              })}
-            </p>
-
-            {/* Detected signals */}
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {message.trim() && (
+          <div className="signal-preview" aria-live="polite">
+            <span>Detected from this draft</span>
+            <div>
               {preview.urgent && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-800">
-                  <AlertTriangle className="h-3 w-3" />
-                  Urgent Alert ({preview.urgentMatches.join(", ")})
-                </span>
+                <span className="signal is-urgent"><AlertTriangle /> Urgent: {preview.urgentMatches.join(", ")}</span>
               )}
-              {preview.categories.map((cat) => {
-                const meta = CATEGORY_META[cat.category];
+              {preview.categories.map((category) => {
+                const meta = CATEGORY_META[category.category];
                 const Icon = meta.icon;
-                return (
-                  <span
-                    key={cat.category}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.pillClass}`}
-                  >
-                    <Icon className="h-3 w-3" />+ {meta.label} Task
-                  </span>
-                );
+                return <span className="signal" key={category.category}><Icon /> {meta.label} task</span>;
               })}
-              {!preview.urgent && preview.categories.length === 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
-                  Routine update · No urgent or task triggers detected
-                </span>
-              )}
+              {!preview.urgent && preview.categories.length === 0 && <span className="signal">No urgent or task phrases detected</span>}
             </div>
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0F3D3E] to-[#135254] px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:from-[#124A4C] hover:to-[#176366] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <Send className="h-4 w-4" />
-          <span>
-            {isSubmitting
-              ? "Processing Check-in..."
-              : "Submit Check-in & Extract Tasks"}
-          </span>
-        </button>
+        {error && <p className="form-error" role="alert">{error}</p>}
+
+        <div className="composer-action">
+          <span>{message.length.toLocaleString("en-IN")} / 2,000</span>
+          <button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Saving check-in" : "Save check-in"}
+            {!isSubmitting && <ArrowRight aria-hidden="true" />}
+          </button>
+        </div>
       </form>
     </section>
   );

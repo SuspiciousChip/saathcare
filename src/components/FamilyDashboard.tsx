@@ -1,27 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import {
-  AlertTriangle,
-  CalendarClock,
-  Check,
-  CheckCircle2,
-  Clock,
-  History,
-  Home,
-  Link2,
-  ListChecks,
-  Pill,
-  UserCheck,
-  Users,
-} from "lucide-react";
-import {
-  CareTask,
-  CheckIn,
-  DashboardCounts,
-  TaskCategory,
-  TaskStatus,
-} from "@/lib/types";
+import { AlertTriangle, CalendarClock, Check, Circle, Clock3, Home, Pill, UserRound } from "lucide-react";
+import { CareTask, CheckIn, DashboardCounts, TaskStatus } from "@/lib/types";
 
 interface FamilyDashboardProps {
   checkIns: CheckIn[];
@@ -33,43 +14,14 @@ interface FamilyDashboardProps {
   onToggleTaskStatus: (taskId: string, nextStatus: TaskStatus) => Promise<void>;
 }
 
-type FilterOption = "all" | "open" | "completed" | TaskCategory;
+const CATEGORY = {
+  medication: { label: "Medication", icon: Pill },
+  appointment: { label: "Appointment", icon: CalendarClock },
+  household: { label: "Household", icon: Home },
+} as const;
 
-const CATEGORY_STYLES: Record<
-  TaskCategory,
-  { label: string; icon: typeof Pill; badge: string; border: string }
-> = {
-  medication: {
-    label: "Medication",
-    icon: Pill,
-    badge: "bg-amber-100 text-amber-900 border-amber-200",
-    border: "border-l-amber-500",
-  },
-  appointment: {
-    label: "Appointment",
-    icon: CalendarClock,
-    badge: "bg-sky-100 text-sky-900 border-sky-200",
-    border: "border-l-sky-500",
-  },
-  household: {
-    label: "Household",
-    icon: Home,
-    badge: "bg-violet-100 text-violet-900 border-violet-200",
-    border: "border-l-violet-500",
-  },
-};
-
-function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const mins = Math.max(0, Math.round(diffMs / 60_000));
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return new Date(iso).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-  });
+function formatTime(value: string) {
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(value));
 }
 
 export function FamilyDashboard({
@@ -81,442 +33,136 @@ export function FamilyDashboard({
   onAssignTask,
   onToggleTaskStatus,
 }: FamilyDashboardProps) {
-  const [filter, setFilter] = useState<FilterOption>("all");
-  const [pendingTaskIds, setPendingTaskIds] = useState<Record<string, boolean>>({});
-  const [taskErrors, setTaskErrors] = useState<Record<string, string>>({});
+  const [filter, setFilter] = useState<"open" | "completed">("open");
+  const [pending, setPending] = useState<Record<string, boolean>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const visibleTasks = tasks.filter((task) => task.status === filter);
 
-  const filteredTasks = tasks.filter((t) => {
-    if (filter === "all") return true;
-    if (filter === "open" || filter === "completed") return t.status === filter;
-    return t.category === filter;
-  });
-
-  const handleAssign = async (taskId: string, value: string) => {
-    setPendingTaskIds((prev) => ({ ...prev, [taskId]: true }));
-    setTaskErrors((prev) => {
-      const next = { ...prev };
-      delete next[taskId];
-      return next;
-    });
+  const runTaskUpdate = async (taskId: string, operation: () => Promise<void>) => {
+    setPending((current) => ({ ...current, [taskId]: true }));
+    setErrors((current) => ({ ...current, [taskId]: "" }));
     try {
-      await onAssignTask(taskId, value || null);
-    } catch (err) {
-      setTaskErrors((prev) => ({
-        ...prev,
-        [taskId]:
-          err instanceof Error ? err.message : "Failed to update assignee.",
-      }));
+      await operation();
+    } catch (caught) {
+      setErrors((current) => ({ ...current, [taskId]: caught instanceof Error ? caught.message : "The task could not be updated." }));
     } finally {
-      setPendingTaskIds((prev) => {
-        const next = { ...prev };
-        delete next[taskId];
-        return next;
-      });
+      setPending((current) => ({ ...current, [taskId]: false }));
     }
   };
-
-  const handleToggle = async (task: CareTask) => {
-    const taskId = task.id;
-    setPendingTaskIds((prev) => ({ ...prev, [taskId]: true }));
-    setTaskErrors((prev) => {
-      const next = { ...prev };
-      delete next[taskId];
-      return next;
-    });
-    try {
-      await onToggleTaskStatus(
-        taskId,
-        task.status === "open" ? "completed" : "open"
-      );
-    } catch (err) {
-      setTaskErrors((prev) => ({
-        ...prev,
-        [taskId]:
-          err instanceof Error ? err.message : "Failed to update task status.",
-      }));
-    } finally {
-      setPendingTaskIds((prev) => {
-        const next = { ...prev };
-        delete next[taskId];
-        return next;
-      });
-    }
-  };
-
-  const totalTasks = tasks.length;
-  const completionPct =
-    totalTasks > 0 ? Math.round((counts.completed / totalTasks) * 100) : 0;
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Weekly Care Summary Progress Bar */}
-      <div className="rounded-2xl border border-teal-200/70 bg-gradient-to-r from-[#0F3D3E] via-[#134E50] to-[#0D3435] p-5 text-white shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-teal-200/90">
-              Weekly Care Coordination Pulse
-            </p>
-            <h3 className="mt-0.5 font-[family-name:var(--font-display)] text-lg font-bold">
-              {counts.completed} of {totalTasks} care needs handled ({completionPct}%)
-            </h3>
-          </div>
+    <section className="care-board" aria-labelledby="board-title">
+      <div className="board-heading">
+        <div>
+          <h2 id="board-title">Care workspace</h2>
+          <p>Every task stays linked to the update that created it.</p>
         </div>
-        <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-black/25">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-teal-300 via-emerald-300 to-teal-200 transition-all duration-500"
-            style={{ width: `${completionPct}%` }}
-          />
-        </div>
+        <dl className="care-counts" aria-label="Care workspace counts">
+          <div><dt>Open</dt><dd>{counts.open}</dd></div>
+          <div><dt>Completed</dt><dd>{counts.completed}</dd></div>
+          <div className={counts.urgent ? "has-urgent" : ""}><dt>Urgent</dt><dd>{counts.urgent}</dd></div>
+          <div><dt>Check-ins</dt><dd>{counts.totalCheckIns}</dd></div>
+        </dl>
       </div>
 
-      {/* KPI Summary Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
-              Open Tasks
-            </span>
-            <ListChecks className="h-4 w-4 text-teal-700" />
-          </div>
-          <p className="mt-2 font-[family-name:var(--font-display)] text-2xl font-extrabold text-slate-900">
-            {counts.open}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-400">Needs family owner</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
-              Completed
-            </span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          </div>
-          <p className="mt-2 font-[family-name:var(--font-display)] text-2xl font-extrabold text-emerald-700">
-            {counts.completed}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-400">Handled & closed</p>
-        </div>
-
-        <div
-          className={`rounded-2xl border p-4 shadow-2xs ${
-            counts.urgent > 0
-              ? "border-rose-200 bg-rose-50/70"
-              : "border-slate-200/90 bg-white"
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <span
-              className={`text-xs font-semibold ${
-                counts.urgent > 0 ? "text-rose-700" : "text-slate-500"
-              }`}
-            >
-              Urgent Alerts
-            </span>
-            <AlertTriangle
-              className={`h-4 w-4 ${
-                counts.urgent > 0 ? "text-rose-600" : "text-slate-400"
-              }`}
-            />
-          </div>
-          <p
-            className={`mt-2 font-[family-name:var(--font-display)] text-2xl font-extrabold ${
-              counts.urgent > 0 ? "text-rose-700" : "text-slate-900"
-            }`}
-          >
-            {counts.urgent}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-400">
-            Immediate attention
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
-              Check-ins
-            </span>
-            <Users className="h-4 w-4 text-indigo-600" />
-          </div>
-          <p className="mt-2 font-[family-name:var(--font-display)] text-2xl font-extrabold text-slate-900">
-            {counts.totalCheckIns}
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-400">
-            Originating updates
-          </p>
-        </div>
-      </div>
-
-      {/* Shared Family Task Board */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-slate-900">
-              Shared Family Task Board
-            </h2>
-            <p className="text-xs text-slate-500">
-              Claim responsibility, coordinate across cities, and mark handled.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { id: "all", label: `All (${tasks.length})` },
-                { id: "open", label: `Open (${counts.open})` },
-                { id: "completed", label: `Completed (${counts.completed})` },
-                { id: "medication", label: "Medication" },
-                { id: "appointment", label: "Appointment" },
-                { id: "household", label: "Household" },
-              ] as { id: FilterOption; label: string }[]
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  filter === tab.id
-                    ? "bg-[#0F3D3E] text-white shadow-2xs"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-col gap-3">
-          {filteredTasks.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-10 text-center">
-              <p className="text-sm font-medium text-slate-600">
-                No tasks match this filter.
-              </p>
-              <p className="mt-1 text-xs text-slate-400">
-                Submit a parent check-in on the left to generate tasks.
-              </p>
+      <div className="board-columns">
+        <div className="task-column">
+          <div className="column-heading">
+            <h3>Care tasks</h3>
+            <div className="segmented-control" aria-label="Task status">
+              <button type="button" aria-pressed={filter === "open"} onClick={() => setFilter("open")}>Open</button>
+              <button type="button" aria-pressed={filter === "completed"} onClick={() => setFilter("completed")}>Completed</button>
             </div>
+          </div>
+
+          {tasks.length === 0 ? (
+            <div className="empty-state">
+              <Circle aria-hidden="true" />
+              <h4>No care tasks yet</h4>
+              <p>When a check-in mentions medicine, an appointment, or household support, the follow-up appears here.</p>
+            </div>
+          ) : visibleTasks.length === 0 ? (
+            <div className="empty-state compact"><h4>No {filter} tasks</h4><p>Choose the other status to see the rest of the care board.</p></div>
           ) : (
-            filteredTasks.map((task) => {
-              const style = CATEGORY_STYLES[task.category];
-              const Icon = style.icon;
-              const isCompleted = task.status === "completed";
-              const isBusy = Boolean(pendingTaskIds[task.id]);
-              const taskError = taskErrors[task.id];
-              const isLinked = highlightedCheckInId === task.checkInId;
-
-              return (
-                <div
-                  key={task.id}
-                  onMouseEnter={() => onHighlightCheckIn(task.checkInId)}
-                  onMouseLeave={() => onHighlightCheckIn(null)}
-                  className={`animate-slide-up rounded-xl border border-l-4 p-4 transition-all ${
-                    style.border
-                  } ${
-                    isCompleted
-                      ? "border-slate-200/70 bg-slate-50/70 opacity-80"
-                      : isLinked
-                      ? "border-teal-300 bg-teal-50/30 shadow-sm"
-                      : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs"
-                  }`}
-                >
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${style.badge}`}
-                        >
-                          <Icon className="h-3 w-3" />
-                          {style.label}
-                        </span>
-                        {task.urgent && !isCompleted && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-700 ring-1 ring-rose-300">
-                            <AlertTriangle className="h-2.5 w-2.5" />
-                            Urgent Context
-                          </span>
-                        )}
-                        <span className="font-mono text-[11px] text-slate-400">
-                          {task.id}
-                        </span>
-                        <span className="text-xs font-medium text-slate-600">
-                          · For <strong>{task.parentName}</strong>
-                        </span>
+            <div className="task-list">
+              {visibleTasks.map((task) => {
+                const meta = CATEGORY[task.category];
+                const Icon = meta.icon;
+                const isBusy = pending[task.id];
+                return (
+                  <article className={`task-row ${task.urgent ? "is-urgent" : ""}`} key={task.id}>
+                    <div className="task-icon"><Icon aria-hidden="true" /></div>
+                    <div className="task-copy">
+                      <div className="task-meta">
+                        <span>{meta.label}</span>
+                        {task.urgent && <span className="urgent-label"><AlertTriangle /> Urgent</span>}
                       </div>
-
-                      <h3
-                        className={`mt-1.5 text-sm font-bold ${
-                          isCompleted
-                            ? "text-slate-500 line-through"
-                            : "text-slate-900"
-                        }`}
-                      >
-                        {task.title}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {task.description}
-                      </p>
-
-                      <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {formatRelativeTime(task.createdAt)}
-                        </span>
+                      <h4>{task.title}</h4>
+                      <button type="button" className="source-link" onClick={() => onHighlightCheckIn(task.checkInId)}>
+                        From {task.parentName}’s check-in
+                      </button>
+                      <div className="task-controls">
+                        <label>
+                          <UserRound aria-hidden="true" />
+                          <span className="sr-only">Owner for {task.title}</span>
+                          <input
+                            key={`${task.id}-${task.assignee ?? "unassigned"}`}
+                            defaultValue={task.assignee ?? ""}
+                            placeholder="Add owner"
+                            disabled={isBusy}
+                            onBlur={(event) => {
+                              const value = event.target.value.trim();
+                              if (value !== (task.assignee ?? "")) runTaskUpdate(task.id, () => onAssignTask(task.id, value || null));
+                            }}
+                          />
+                        </label>
                         <button
                           type="button"
-                          onClick={() => {
-                            onHighlightCheckIn(task.checkInId);
-                            document
-                              .getElementById(`checkin-${task.checkInId}`)
-                              ?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "nearest",
-                              });
-                          }}
-                          className="inline-flex items-center gap-1 font-mono text-teal-700 hover:underline"
+                          className="task-status-button"
+                          disabled={isBusy}
+                          onClick={() => runTaskUpdate(task.id, () => onToggleTaskStatus(task.id, task.status === "open" ? "completed" : "open"))}
                         >
-                          <Link2 className="h-3 w-3" />
-                          Source: {task.checkInId}
+                          <Check aria-hidden="true" /> {task.status === "open" ? "Mark complete" : "Reopen task"}
                         </button>
                       </div>
+                      {errors[task.id] && <p className="form-error" role="alert">{errors[task.id]}</p>}
                     </div>
-
-                    {/* Assignment & Completion Controls */}
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
-                      <div className="flex items-center gap-1.5">
-                        <UserCheck className="h-3.5 w-3.5 text-slate-400" />
-                        <input
-                          aria-label={`Assign owner for ${task.title}`}
-                          disabled={isBusy}
-                          defaultValue={task.assignee ?? ""}
-                          placeholder="Add owner"
-                          onBlur={(e) => handleAssign(task.id, e.target.value)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition focus-visible:border-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 ${
-                            task.assignee
-                              ? "border-teal-200 bg-teal-50 text-teal-900"
-                              : "border-slate-200 bg-slate-50 text-slate-600"
-                          }`}
-                        />
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleToggle(task)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                          isCompleted
-                            ? "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                            : "bg-emerald-600 text-white shadow-2xs hover:bg-emerald-700"
-                        }`}
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        <span>{isCompleted ? "Reopen" : "Mark Handled"}</span>
-                      </button>
-                      {taskError && (
-                        <p
-                          role="alert"
-                          className="text-[11px] font-medium text-rose-600"
-                        >
-                          {taskError}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })
+                  </article>
+                );
+              })}
+            </div>
           )}
         </div>
-      </section>
 
-      {/* Check-in History & Accountability Feed */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-lg font-bold text-slate-900">
-              <History className="h-4.5 w-4.5 text-teal-700" />
-              Check-in History & Accountability
-            </h2>
-            <p className="text-xs text-slate-500">
-              Every task remains linked to the originating check-in for a clear
-              record.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          {checkIns.map((ci) => {
-            const linkedTasks = tasks.filter((t) => t.checkInId === ci.id);
-            const isHighlighted = highlightedCheckInId === ci.id;
-
-            return (
-              <div
-                key={ci.id}
-                id={`checkin-${ci.id}`}
-                className={`rounded-xl border p-4 transition-all ${
-                  ci.urgent
-                    ? "border-rose-300 bg-rose-50/40"
-                    : isHighlighted
-                    ? "border-teal-400 bg-teal-50/40 ring-2 ring-teal-500/20"
-                    : "border-slate-200/80 bg-slate-50/40"
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] font-semibold text-slate-500">
-                      {ci.id}
-                    </span>
-                    <span className="text-sm font-bold text-slate-900">
-                      {ci.parentName}
-                    </span>
-                    {ci.city && (
-                      <span className="rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
-                        {ci.city}
-                      </span>
-                    )}
-                    {ci.urgent && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                        <AlertTriangle className="h-2.5 w-2.5" />
-                        Urgent
-                      </span>
-                    )}
+        <div className="checkin-column">
+          <div className="column-heading"><h3>Check-in history</h3><span>{checkIns.length} total</span></div>
+          {checkIns.length === 0 ? (
+            <div className="empty-state">
+              <Clock3 aria-hidden="true" />
+              <h4>No check-ins yet</h4>
+              <p>Record the first family update above. Only information you submit will appear here.</p>
+            </div>
+          ) : (
+            <div className="checkin-list">
+              {checkIns.map((checkIn) => (
+                <article
+                  id={`checkin-${checkIn.id}`}
+                  key={checkIn.id}
+                  className={`checkin-row ${checkIn.urgent ? "is-urgent" : ""} ${highlightedCheckInId === checkIn.id ? "is-highlighted" : ""}`}
+                  onClick={() => onHighlightCheckIn(checkIn.id)}
+                >
+                  <div className="checkin-title"><h4>{checkIn.parentName}</h4><time>{formatTime(checkIn.createdAt)}</time></div>
+                  <p>{checkIn.message}</p>
+                  <div className="checkin-meta">
+                    {checkIn.city && <span>{checkIn.city}</span>}
+                    {checkIn.urgent && <span className="urgent-label"><AlertTriangle /> Urgent language detected</span>}
                   </div>
-                  <span className="text-[11px] text-slate-400">
-                    {formatRelativeTime(ci.createdAt)}
-                  </span>
-                </div>
-
-                <p className="mt-2 text-sm leading-relaxed text-slate-700">
-                  “{ci.message}”
-                </p>
-
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-medium text-slate-500">
-                    Generated {linkedTasks.length}{" "}
-                    {linkedTasks.length === 1 ? "task" : "tasks"}:
-                  </span>
-                  {linkedTasks.length === 0 ? (
-                    <span className="text-[11px] text-emerald-700">
-                      Routine update (no action needed)
-                    </span>
-                  ) : (
-                    linkedTasks.map((lt) => (
-                      <span
-                        key={lt.id}
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10px] font-medium ${
-                          lt.status === "completed"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-slate-200/80 text-slate-700"
-                        }`}
-                      >
-                        {lt.id} · {lt.category} ({lt.status})
-                      </span>
-                    ))
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                </article>
+              ))}
+            </div>
+          )}
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
   );
 }

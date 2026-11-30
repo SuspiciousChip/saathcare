@@ -120,7 +120,7 @@ export function ApiContractDrawer({
                 id="api-drawer-title"
                 className="font-[family-name:var(--font-display)] text-base font-bold text-white"
               >
-                Backend API Contract & Live Telemetry
+                Technical details
               </h2>
               <p className="text-xs text-slate-400">
                 <span className="font-mono text-teal-300">Next.js Node API</span>{" "}
@@ -142,7 +142,7 @@ export function ApiContractDrawer({
           {/* Endpoints */}
           <div>
             <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
-              Three-Teammate Handoff Contract
+              Available API routes
             </h3>
             <div className="space-y-2.5">
               {CONTRACT_ENDPOINTS.map((ep) => (
