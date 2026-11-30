@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import { POST } from "@/app/api/check-ins/route";
+import { GET as getCheckIns, POST } from "@/app/api/check-ins/route";
 import { GET as getDashboard } from "@/app/api/dashboard/route";
 import { PATCH } from "@/app/api/tasks/[id]/route";
 
@@ -34,6 +34,54 @@ describe("SaathCare Node API validation", () => {
     await expect(response.json()).resolves.toEqual({
       error: "Author / parent name must be 80 characters or fewer.",
     });
+  });
+
+  it("rejects a malformed city", async () => {
+    const response = await POST(
+      request("http://localhost/api/check-ins", "POST", {
+        parentName: "Kamla Devi",
+        city: 123,
+        message: "Everything is fine today.",
+      })
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "City must be text.",
+    });
+  });
+
+  it("rejects an overlong city", async () => {
+    const response = await POST(
+      request("http://localhost/api/check-ins", "POST", {
+        parentName: "Kamla Devi",
+        city: "J".repeat(81),
+        message: "Everything is fine today.",
+      })
+    );
+
+    expect(response.status).toBe(400);
+  });
+
+  it("detects 'fell' as urgent and lists the new check-in", async () => {
+    const createResponse = await POST(
+      request("http://localhost/api/check-ins", "POST", {
+        parentName: "Kamla Devi",
+        city: "Jaipur",
+        message: "I fell yesterday but I am awake now.",
+      })
+    );
+    const created = await createResponse.json();
+
+    expect(created.checkIn.urgent).toBe(true);
+    expect(created.checkIn.urgentMatches).toContain("fell");
+
+    const listResponse = await getCheckIns(
+      new NextRequest("http://localhost/api/check-ins")
+    );
+    const listed = await listResponse.json();
+    expect(listResponse.status).toBe(200);
+    expect(listed.checkIns[0].id).toBe(created.checkIn.id);
   });
 
   it("rejects an empty task patch", async () => {

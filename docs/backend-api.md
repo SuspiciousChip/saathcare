@@ -13,7 +13,7 @@ npm run lint
 npm run build
 ```
 
-The local API base URL is `http://localhost:3000`. The browser client uses relative `/api` URLs by default. Set `NEXT_PUBLIC_API_URL` only when the frontend and backend are deployed to different origins.
+The local API base URL is `http://localhost:3000`. The browser client uses relative `/api` URLs by default. Set `NEXT_PUBLIC_API_URL` only when the frontend and backend are deployed to different origins. A separate origin must add CORS and `OPTIONS` handling; the included route handlers are configured for the recommended same-origin deployment.
 
 ## Endpoints
 

@@ -115,7 +115,7 @@ export function HeaderBar({
             />
             <Server className="h-3.5 w-3.5 text-teal-200" />
             <span className="hidden sm:inline">
-              {engineMode === "remote" ? "Express API" : "Deterministic Engine"}
+              {engineMode === "remote" ? "Node API" : "Deterministic Engine"}
             </span>
           </button>
 

@@ -26,6 +26,10 @@ export function getDashboardData(): DashboardResponse {
   return computeDashboard(store.checkIns, store.tasks);
 }
 
+export function getCheckInRecords(): CheckIn[] {
+  return [...getStore().checkIns];
+}
+
 export function createCheckInRecord(input: {
   parentName: string;
   city?: string;

@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createCheckInRecord } from "@/lib/server-store";
+import { createCheckInRecord, getCheckInRecords } from "@/lib/server-store";
+
+export async function GET(request: Request) {
+  void request.url;
+  return NextResponse.json({ checkIns: getCheckInRecords() });
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -8,6 +13,13 @@ export async function POST(req: NextRequest) {
       typeof body?.parentName === "string" ? body.parentName.trim() : "";
     const message =
       typeof body?.message === "string" ? body.message.trim() : "";
+    if (body?.city !== undefined && typeof body.city !== "string") {
+      return NextResponse.json(
+        { error: "City must be text." },
+        { status: 400 }
+      );
+    }
+
     const city = typeof body?.city === "string" ? body.city.trim() : "Home";
 
     if (!parentName) {

@@ -78,6 +78,7 @@ const URGENT_PHRASES = [
   "unconscious",
   "severe bleeding",
   "fell down",
+  "fell",
   "a fall",
   "fainted",
   "fall",
