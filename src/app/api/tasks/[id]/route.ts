@@ -31,7 +31,31 @@ export async function PATCH(
           { status: 400 }
         );
       }
-      patch.assignee = body.assignee;
+      if (typeof body.assignee === "string") {
+        const assignee = body.assignee.trim();
+        if (!assignee) {
+          return NextResponse.json(
+            { error: "Assignee cannot be blank." },
+            { status: 400 }
+          );
+        }
+        if (assignee.length > 80) {
+          return NextResponse.json(
+            { error: "Assignee must be 80 characters or fewer." },
+            { status: 400 }
+          );
+        }
+        patch.assignee = assignee;
+      } else {
+        patch.assignee = null;
+      }
+    }
+
+    if (patch.status === undefined && patch.assignee === undefined) {
+      return NextResponse.json(
+        { error: "Provide an assignee or status to update." },
+        { status: 400 }
+      );
     }
 
     const updated = updateTaskRecord(id, patch);

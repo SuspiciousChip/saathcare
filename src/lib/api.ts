@@ -71,7 +71,7 @@ export async function checkBackendHealth(
   useRemote: boolean
 ): Promise<{ ok: boolean; mode: "local" | "remote"; latencyMs: number }> {
   const start = performance.now();
-  if (useRemote && API_BASE) {
+  if (useRemote) {
     try {
       const res = await fetch(`${API_BASE}/api/health`, { cache: "no-store" });
       return {
@@ -98,7 +98,7 @@ export async function fetchDashboard(
   useRemote: boolean
 ): Promise<{ data: DashboardResponse; log: ApiLogEntry }> {
   const now = new Date().toISOString();
-  if (useRemote && API_BASE) {
+  if (useRemote) {
     const res = await fetch(`${API_BASE}/api/dashboard`, { cache: "no-store" });
     if (!res.ok) throw new Error(`GET /api/dashboard failed (${res.status})`);
     const data: DashboardResponse = await res.json();
@@ -143,7 +143,7 @@ export async function submitCheckIn(
   log: ApiLogEntry;
 }> {
   const now = new Date().toISOString();
-  if (useRemote && API_BASE) {
+  if (useRemote) {
     const res = await fetch(`${API_BASE}/api/check-ins`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -242,7 +242,7 @@ export async function updateTask(
   log: ApiLogEntry;
 }> {
   const now = new Date().toISOString();
-  if (useRemote && API_BASE) {
+  if (useRemote) {
     const res = await fetch(`${API_BASE}/api/tasks/${taskId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },

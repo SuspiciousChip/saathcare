@@ -17,6 +17,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (parentName.length > 80) {
+      return NextResponse.json(
+        { error: "Author / parent name must be 80 characters or fewer." },
+        { status: 400 }
+      );
+    }
+
+    if (city.length > 80) {
+      return NextResponse.json(
+        { error: "City must be 80 characters or fewer." },
+        { status: 400 }
+      );
+    }
+
     if (!message) {
       return NextResponse.json(
         { error: "Check-in update cannot be empty." },

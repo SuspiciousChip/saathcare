@@ -27,10 +27,10 @@ import {
 import { DEMO_CHECK_IN, FAMILY_MEMBERS } from "@/lib/care-engine";
 import { DashboardResponse, TaskStatus } from "@/lib/types";
 
-const HAS_REMOTE_URL = Boolean(process.env.NEXT_PUBLIC_API_URL);
+const HAS_REMOTE_URL = true;
 
 export default function Home() {
-  const [engineMode, setEngineMode] = useState<"local" | "remote">("local");
+  const [engineMode, setEngineMode] = useState<"local" | "remote">("remote");
   const [healthOk, setHealthOk] = useState(true);
   const [latencyMs, setLatencyMs] = useState(4);
   const [dashboard, setDashboard] = useState<DashboardResponse>({
