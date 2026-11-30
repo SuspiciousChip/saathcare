@@ -1,35 +1,36 @@
-# SaathCare
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-SaathCare is a text-first family care coordination tool for people supporting elderly parents from another city. A short check-in becomes clear, assignable care tasks, while potentially urgent language is surfaced prominently for family attention.
+## Getting Started
 
-Built for the **Campus to Cloud Hackathon sponsored by AWS** at Techfest, IIT Bombay.
+First, run the development server:
 
-## Round 1 MVP
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
+```
 
-- Submit a simple daily text check-in.
-- Detect medication, appointment, and household needs.
-- Highlight predefined urgent phrases without providing medical advice.
-- Create, assign, and complete shared family tasks.
-- Show open, completed, and urgent activity on a family dashboard.
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## Planned stack
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-- Next.js and TypeScript
-- Node.js route handlers
-- Amazon DynamoDB
-- AWS Amplify Hosting
-- Optional Amazon SNS alerts
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-The first version uses deterministic extraction rules for a dependable demo. Amazon Bedrock and voice transcription are deferred enhancements.
+## Learn More
 
-## Safety
+To learn more about Next.js, take a look at the following resources:
 
-SaathCare is a coordination aid, not a medical diagnostic or emergency service. The prototype uses fictional demonstration data only.
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-## Project documentation
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-See [the approved MVP design](docs/superpowers/specs/2026-11-30-saathcare-mvp-design.md) for the product flow, API outline, data model, success criteria, and team split.
+## Deploy on Vercel
 
-## License
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
-MIT
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
