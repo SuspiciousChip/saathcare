@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import Home from "@/app/page";
+import { FamilyDashboard } from "@/components/FamilyDashboard";
 
 describe("SaathCare product surface", () => {
   it("opens with the real care workflow and no staged demo content", () => {
@@ -29,6 +30,34 @@ describe("SaathCare product surface", () => {
 
     expect(html.indexOf("Record a check-in")).toBeLessThan(
       html.indexOf("Record the update")
+    );
+  });
+
+  it("shows emergency guidance when an urgent check-in exists", () => {
+    const html = renderToStaticMarkup(
+      <FamilyDashboard
+        checkIns={[{
+          id: "check-1",
+          parentName: "Demo Parent",
+          city: "Pune",
+          message: "I have chest pain.",
+          urgent: true,
+          urgentMatches: ["chest pain"],
+          detectedCategories: [],
+          createdAt: "2026-11-30T12:00:00.000Z",
+        }]}
+        tasks={[]}
+        counts={{ open: 0, completed: 0, urgent: 1, totalCheckIns: 1 }}
+        highlightedCheckInId={null}
+        onHighlightCheckIn={() => undefined}
+        onAssignTask={async () => undefined}
+        onToggleTaskStatus={async () => undefined}
+      />
+    );
+
+    expect(html).toContain('role="alert"');
+    expect(html).toContain(
+      "contact local emergency services or a trusted person immediately"
     );
   });
 });

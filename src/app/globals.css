@@ -143,6 +143,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .care-counts dt { color: #b8c2ba; font-size: 13px; }
 .care-counts dd { margin: 3px 0 0; font-size: 30px; line-height: 1; font-weight: 550; font-variant-numeric: tabular-nums; }
 .care-counts .has-urgent dd { color: #ffaaa3; }
+.urgent-safety { display: flex; align-items: flex-start; gap: 14px; padding: 18px; border: 1px solid rgba(255,170,163,.55); border-radius: var(--radius-sm); background: rgba(169,56,50,.16); color: #fff1ef; }
+.urgent-safety > svg { flex: 0 0 auto; width: 22px; margin-top: 2px; color: #ffaaa3; }
+.urgent-safety strong { display: block; font-size: 16px; }
+.urgent-safety p { margin: 4px 0 0; color: #f0cbc7; }
 .board-columns { display: grid; grid-template-columns: 1.08fr .92fr; border-top: 1px solid rgba(243,241,232,.22); }
 .task-column, .checkin-column { min-width: 0; padding-top: 32px; }
 .task-column { padding-right: 40px; border-right: 1px solid rgba(243,241,232,.22); }

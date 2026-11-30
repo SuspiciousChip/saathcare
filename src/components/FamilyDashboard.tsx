@@ -65,6 +65,16 @@ export function FamilyDashboard({
         </dl>
       </div>
 
+      {counts.urgent > 0 && (
+        <div className="urgent-safety" role="alert">
+          <AlertTriangle aria-hidden="true" />
+          <div>
+            <strong>Urgent language detected</strong>
+            <p>SaathCare does not provide medical advice. If someone may be in danger, contact local emergency services or a trusted person immediately.</p>
+          </div>
+        </div>
+      )}
+
       <div className="board-columns">
         <div className="task-column">
           <div className="column-heading">
