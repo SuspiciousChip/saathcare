@@ -4,6 +4,8 @@ SaathCare turns everyday family health updates into visible, assignable follow-u
 
 A relative records a plain-language check-in. SaathCare identifies urgent wording, creates supported care tasks, and gives the family one place to assign owners and track completion. It is a coordination tool, not a medical diagnosis or emergency-response service.
 
+**Live application:** [saathcare.vercel.app](https://saathcare.vercel.app)
+
 ## The problem
 
 Family care often happens inside busy chat threads. The update is visible, but responsibility is not: medicine refills, appointments, and household needs can be acknowledged without anyone owning the follow-up.
@@ -41,35 +43,72 @@ Expected result:
 - Both tasks appear in the care workspace.
 - A family member can take ownership and mark either task complete.
 
-## Technology
+## Technology stack
 
-- Next.js 16 and React 19
-- TypeScript
-- Node.js route handlers
-- Semantic HTML and custom responsive CSS
-- Vitest
-- Lucide icons
+| Layer | Technology | Purpose |
+| --- | --- | --- |
+| Frontend | Next.js 16 and React 19 | Full responsive product interface |
+| Language | TypeScript | Type-safe frontend and backend code |
+| Styling | Semantic HTML, CSS, and Tailwind CSS 4 | Accessible responsive layouts |
+| Backend | Next.js Node.js route handlers | Check-in, dashboard, health, and task APIs |
+| Hosting | Vercel | Frontend delivery and serverless API execution |
+| Database | Amazon DynamoDB | Persistent check-ins and care tasks |
+| Cloud authentication | Vercel OIDC, AWS IAM, and AWS STS | Temporary credentials without stored AWS keys |
+| AWS integration | AWS SDK for JavaScript v3 | DynamoDB queries, updates, and transactions |
+| Care logic | Deterministic TypeScript rules | Explainable urgency and care-need detection |
+| Testing | Vitest | Business logic, API, client, and component tests |
+| Source and delivery | GitHub and Vercel | Collaboration and automatic production deployments |
+| Interface icons | Lucide | Consistent accessible iconography |
 
-The application uses its in-memory adapter by default for zero-configuration local development. Set `SAATHCARE_TABLE_NAME` to activate the included DynamoDB adapter. Public AWS deployment remains a separate step; this README does not claim a live URL until one is verified.
+The deployed application uses DynamoDB. Local development uses its in-memory adapter when `SAATHCARE_TABLE_NAME` is not set, so contributors can run it without an AWS account.
+
+## AWS services
+
+### Amazon DynamoDB
+
+The `SaathCare` table in Sydney (`ap-southeast-2`) stores family check-ins and generated care tasks. It uses a single-table design:
+
+- Partition key: `workspace_id`
+- Sort key: `record_key`
+- Check-ins: `CHECKIN#<timestamp>#<id>`
+- Tasks: `TASK#<id>`
+
+Check-ins and their generated tasks are written transactionally so the workflow is not partially saved.
+
+### AWS IAM and OIDC
+
+The `SaathCareVercelRole` IAM role grants only the DynamoDB operations required by the application and is scoped to the `SaathCare` table. Its trust policy accepts tokens only from the `elite-devs/saathcare` Vercel production environment.
+
+### AWS Security Token Service
+
+Vercel exchanges its OIDC identity token through AWS STS using `AssumeRoleWithWebIdentity`. AWS issues short-lived credentials at runtime, so permanent AWS access keys are not stored in GitHub or Vercel.
+
+SaathCare does not use EC2, RDS/Aurora, AWS-hosted Lambda, API Gateway, S3, or CloudFront. Vercel hosts the application; AWS provides secure persistent storage.
 
 ## Architecture
 
 ```text
-Browser
+Browser on Vercel
   │
   ├── Check-in form
   ├── Care workspace
   └── Task controls
         │
         ▼
-Next.js Node.js API
+Next.js Node.js API on Vercel
   ├── POST /api/check-ins
   ├── GET  /api/dashboard
   ├── PATCH /api/tasks/:id
   └── GET  /api/health
         │
         ├── Deterministic care extraction
-        └── In-memory adapter → DynamoDB integration boundary
+        ├── Vercel OIDC token
+        ▼
+AWS STS → temporary IAM credentials
+        │
+        ▼
+Amazon DynamoDB (ap-southeast-2)
+  └── Check-ins and care tasks
 ```
 
 The browser never fabricates fallback records. If the API cannot load, the interface reports the error instead of presenting demo data as real activity.
@@ -98,7 +137,7 @@ cp .env.example .env.local
 AWS_PROFILE=your-profile npm run dev
 ```
 
-The included example expects table `SaathCare` in `ap-south-1`. Keep `.env.local` and all credentials out of Git. Infrastructure, access-pattern rationale, and the cost model are documented under `infra/` and `docs/aws/`.
+The included example expects table `SaathCare` in `ap-southeast-2`. Keep `.env.local` and all credentials out of Git. Infrastructure, the Vercel OIDC trust and permission policies, access-pattern rationale, and the cost model are documented under `infra/` and `docs/aws/`.
 
 ## Verify the project
 
