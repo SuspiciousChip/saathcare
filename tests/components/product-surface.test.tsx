@@ -15,9 +15,9 @@ describe("SaathCare product surface", () => {
     expect(html).toContain("Loading care workspace");
     expect(html).not.toContain("No check-ins yet");
     expect(html).not.toContain("No care tasks yet");
-    expect(html).toContain(
-      "Chat keeps the message. SaathCare keeps the follow-up."
-    );
+    expect(html).not.toContain("What runs today");
+    expect(html).not.toContain("Next integration");
+    expect(html).not.toContain("in-memory records");
 
     expect(html).not.toContain("One-Click Demo Scenarios");
     expect(html).not.toContain("WhatsApp vs. SaathCare");

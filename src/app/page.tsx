@@ -7,7 +7,6 @@ import { CareWorkflow, CareWorkspaceIntro } from "@/components/CareWorkspaceIntr
 import { CheckInComposer } from "@/components/CheckInComposer";
 import { FamilyDashboard } from "@/components/FamilyDashboard";
 import { ProductHeader } from "@/components/ProductHeader";
-import { TechnicalDisclosure } from "@/components/TechnicalDisclosure";
 import { ApiLogEntry, checkBackendHealth, fetchDashboard, submitCheckIn, updateTask } from "@/lib/api";
 import { getCheckInConfirmation } from "@/lib/care-feedback";
 import { DashboardResponse, TaskStatus } from "@/lib/types";
@@ -121,7 +120,6 @@ export default function Home() {
             </div>
           </section>
 
-          <section className="technical-section"><div className="site-wrap"><TechnicalDisclosure /></div></section>
         </main>
         <footer className="product-footer">
           <div className="site-wrap">
